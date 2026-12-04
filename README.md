@@ -18,11 +18,11 @@ Text.
 
 ![Simple Scrolling Loot item notifications in game](assets/screenshot.png)
 
-> Current release: 0.6.0.
+> Current release: 0.9.0.
 
 ## Client coverage
 
-Version 0.6.0 targets:
+The package targets these clients:
 
 - WoW Classic Era, including Hardcore realms (`Interface 11509`);
 - Burning Crusade Classic Anniversary Edition (`Interface 20506`);

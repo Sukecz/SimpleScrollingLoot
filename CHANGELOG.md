@@ -4,11 +4,23 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-04
+
 ### Added
 
 - **Appearance > Text effect** adds shadow and two outline strengths for loot
   notification text, along with options for no effect and the Blizzard default.
 - **Text effect strength** lets you adjust the shadow or outline from 1 to 5.
+
+### Testing
+
+- Lua 5.1 checks passed for effect selection, strength, font fallback, saved
+  settings, and all three TOCs. The feature was deployed to Classic Era
+  `1.15.9.70576` (Interface `11509`) and WoW Forever `1.60.1.71139`
+  (Interface `16001`). TBC Anniversary uses Interface `20506`.
+- Visual verification of the full strength range, live loot and locale testing,
+  and a live TBC Anniversary pass remain pending. The installed Era and Forever
+  build numbers above identify the deployment targets.
 
 ## [0.8.0] - 2026-11-10
 

@@ -1,7 +1,12 @@
 # Compatibility
 
-Simple Scrolling Loot 0.8.0 uses one Lua implementation with client-specific TOC
+Simple Scrolling Loot 0.9.0 uses one Lua implementation with client-specific TOC
 metadata.
+
+Version 0.9.0 adds configurable text effects. Offline rendering, migration,
+fallback, and TOC checks passed. The feature was deployed to Classic Era
+`1.15.9.70576` and WoW Forever `1.60.1.71139`. The manual text-effect checks,
+live loot and locale testing, and testing in TBC Anniversary remain pending.
 
 Version 0.8.0 adds an optional startup chat message. Offline preference/default,
 upgrade, and reload-persistence checks passed. Manual checkbox layout and startup
