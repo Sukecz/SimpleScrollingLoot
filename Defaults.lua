@@ -25,6 +25,7 @@ ns.Defaults = {
     iconSize = 30,
     fontSize = 18,
     fontName = "",
+    textEffect = "DEFAULT",
     maxWidth = 480,
     rowSpacing = 1,
     scale = 1.0,
@@ -35,6 +36,14 @@ ns.Defaults = {
         y = 120,
     },
     debug = false,
+}
+
+ns.TextEffects = {
+    DEFAULT = {},
+    NONE = { flags = "" },
+    SHADOW = { flags = "", shadowAlpha = 1 },
+    OUTLINE = { flags = "OUTLINE" },
+    THICK_OUTLINE = { flags = "THICKOUTLINE" },
 }
 
 ns.ValidationRanges = {

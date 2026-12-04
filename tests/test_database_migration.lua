@@ -21,6 +21,7 @@ ns.Database.Initialize()
 
 assert(SimpleScrollingLootDB.version == 7, "database must migrate to version 7")
 assert(SimpleScrollingLootDB.fontName == "", "upgrades preserve the default font")
+assert(SimpleScrollingLootDB.textEffect == "DEFAULT", "upgrades preserve the default text style")
 assert(SimpleScrollingLootDB.backgroundRounded == false, "rounded corners must default safely")
 assert(SimpleScrollingLootDB.backgroundStyle == nil, "obsolete style must be removed")
 assert(SimpleScrollingLootDB.backgroundRed == nil, "obsolete red must be removed")
@@ -43,14 +44,25 @@ assert(SimpleScrollingLootDB.anchor.point == "CENTER", "replacement must include
 SimpleScrollingLootDB = {
     version = 3,
     direction = "SIDEWAYS",
+    textEffect = "INVALID",
     duration = "bad",
     fadeDuration = 99,
     anchor = "bad",
 }
 ns.Database.Initialize()
 assert(SimpleScrollingLootDB.direction == "UP", "invalid enum must use its default")
+assert(SimpleScrollingLootDB.textEffect == "DEFAULT", "invalid saved text effect must use its default")
 assert(SimpleScrollingLootDB.duration == ns.Defaults.duration, "invalid numeric type must use its default")
 assert(SimpleScrollingLootDB.fadeDuration <= SimpleScrollingLootDB.duration, "fade must not exceed duration")
 assert(type(SimpleScrollingLootDB.anchor) == "table", "invalid nested table must be replaced")
+
+ns.Database.Set("textEffect", "SHADOW")
+ns.Database.Initialize()
+assert(ns.Database.Get("textEffect") == "SHADOW", "selected effect must survive initialization")
+ns.Database.Set("textEffect", "INVALID")
+assert(ns.Database.Get("textEffect") == "DEFAULT", "invalid new effect must use its default")
+ns.Database.Set("textEffect", "THICK_OUTLINE")
+ns.Database.Reset()
+assert(ns.Database.Get("textEffect") == "DEFAULT", "reset must restore the default effect")
 
 print("Database corruption tests passed")

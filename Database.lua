@@ -73,6 +73,10 @@ local function ValidateSettings(db)
         db.direction = ns.Defaults.direction
     end
 
+    if not ns.TextEffects[db.textEffect] then
+        db.textEffect = ns.Defaults.textEffect
+    end
+
     if db.fadeDuration > db.duration then
         db.fadeDuration = db.duration
     end
@@ -195,6 +199,8 @@ function Database.Set(key, value)
 
     if key == "direction" and not validDirections[value] then
         value = ns.Defaults.direction
+    elseif key == "textEffect" and not ns.TextEffects[value] then
+        value = ns.Defaults.textEffect
     elseif key == "anchor" then
         local wrapper = CopyTable(_G.SimpleScrollingLootDB)
         wrapper.anchor = CopyTable(value)

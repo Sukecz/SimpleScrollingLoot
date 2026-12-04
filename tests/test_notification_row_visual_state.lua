@@ -17,10 +17,16 @@ local function NewRegion()
     function region:SetWordWrap() end
     function region:SetMaxLines() end
     function region:SetTextColor() end
-    function region:SetFont(path, size)
+    function region:SetFont(path, size, flags)
         if path == "missing.ttf" then return false end
-        self.fontPath, self.fontSize = path, size
+        self.fontPath, self.fontSize, self.fontFlags = path, size, flags
         return true
+    end
+    function region:SetShadowColor(r, g, b, alpha)
+        self.shadowColor = { r, g, b, alpha }
+    end
+    function region:SetShadowOffset(x, y)
+        self.shadowOffset = { x, y }
     end
     function region:SetWidth() end
     function region:SetText(text) self.text = text or "" end
@@ -63,6 +69,13 @@ GameFontHighlight = {
     GetFont = function()
         return "Fonts\\FRIZQT__.TTF", 14, ""
     end,
+    GetShadowColor = function() return 0, 0, 0, 1 end,
+    GetShadowOffset = function() return 1, -1 end,
+}
+GameFontNormal = GameFontHighlight
+GameFontNormalSmall = {
+    GetShadowColor = function() return 0, 0, 0, 0.5 end,
+    GetShadowOffset = function() return 0, -1 end,
 }
 
 local ns = {
@@ -71,6 +84,7 @@ local ns = {
     },
 }
 
+assert(loadfile("Defaults.lua"))("SimpleScrollingLoot", ns)
 assert(loadfile("Media.lua"))("SimpleScrollingLoot", ns)
 assert(loadfile("NotificationRow.lua"))("SimpleScrollingLoot", ns)
 
@@ -95,8 +109,32 @@ ns.Media.GetFontPath = function() return "custom.ttf", "", "default.ttf" end
 row:SetRecord({ kind = "money" }, { fontSize = 18 })
 assert(row.mainText.fontPath == "custom.ttf" and row.quantityText.fontPath == "custom.ttf")
 assert(row.ownedText.fontPath == "custom.ttf" and row.vendorText.fontSize == 16)
-ns.Media.GetFontPath = function() return "missing.ttf", "", "default.ttf" end
-row:SetRecord({ kind = "money" }, { fontSize = 18 })
+ns.Media.GetFontPath = function() return "missing.ttf", "MONOCHROME", "default.ttf" end
+row:SetRecord({ kind = "money" }, { fontSize = 18, textEffect = "THICK_OUTLINE" })
 assert(row.mainText.fontPath == "default.ttf" and row.vendorText.fontPath == "default.ttf")
+
+local textRegions = { row.mainText, row.quantityText, row.ownedText, row.vendorText }
+for _, region in ipairs(textRegions) do
+    assert(region.fontFlags == "THICKOUTLINE" and region.shadowColor[4] == 0)
+end
+
+local modes = {
+    { effect = "SHADOW", flags = "", alpha = 1 },
+    { effect = "OUTLINE", flags = "OUTLINE", alpha = 0 },
+    { effect = "NONE", flags = "", alpha = 0 },
+}
+for _, mode in ipairs(modes) do
+    row:SetRecord({ kind = "money" }, { textEffect = mode.effect, showBackground = false })
+    for _, region in ipairs(textRegions) do
+        assert(region.fontFlags == mode.flags and region.shadowColor[4] == mode.alpha, mode.effect)
+    end
+end
+
+row:SetRecord({ kind = "money" }, { textEffect = "DEFAULT" })
+assert(row.mainText.fontFlags == "MONOCHROME", "default must restore Blizzard font flags")
+assert(row.mainText.shadowOffset[1] == 1 and row.mainText.shadowOffset[2] == -1)
+assert(row.vendorText.shadowColor[4] == 0.5 and row.vendorText.shadowOffset[1] == 0,
+    "default must restore the inherited shadow for secondary text")
+assert(row:GetAlpha() == 0.25 and not row:IsShown(), "effect changes must preserve animation state")
 
 print("Notification row visual-state tests passed")

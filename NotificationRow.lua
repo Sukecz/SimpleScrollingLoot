@@ -136,18 +136,27 @@ function NotificationRow.Create(parent)
             self.mainText:SetPoint("LEFT", self, "LEFT", 6, 0)
         end
 
-        -- Font sizing
+        -- Apply the effect to each font string, including rows reused from the pool.
         local fontPath, fontFlags, defaultPath = ns.Media.GetFontPath(config.fontName or "")
-        local function ApplyFont(region, size)
+        local effect = ns.TextEffects[config.textEffect] or ns.TextEffects.DEFAULT
+        fontFlags = effect.flags or fontFlags or ""
+        local function ApplyFont(region, size, inheritedFont)
             if not region:SetFont(fontPath, size, fontFlags) then
                 region:SetFont(defaultPath, size, fontFlags)
             end
+            if effect.flags == nil then
+                region:SetShadowColor(inheritedFont:GetShadowColor())
+                region:SetShadowOffset(inheritedFont:GetShadowOffset())
+            else
+                region:SetShadowColor(0, 0, 0, effect.shadowAlpha or 0)
+                region:SetShadowOffset(2, -2)
+            end
         end
-        ApplyFont(self.mainText, fontSize)
-        ApplyFont(self.quantityText, fontSize)
+        ApplyFont(self.mainText, fontSize, GameFontHighlight)
+        ApplyFont(self.quantityText, fontSize, GameFontNormal)
         -- Scale secondary text proportionally; no arbitrary fixed floor.
-        ApplyFont(self.ownedText, math.max(6, fontSize - 2))
-        ApplyFont(self.vendorText, math.max(6, fontSize - 2))
+        ApplyFont(self.ownedText, math.max(6, fontSize - 2), GameFontNormalSmall)
+        ApplyFont(self.vendorText, math.max(6, fontSize - 2), GameFontNormalSmall)
 
         self:ApplyBackground(config)
 

@@ -49,6 +49,7 @@ local function GetRowConfig()
         iconSize = ns.Database.Get("iconSize") or 24,
         fontSize = ns.Database.Get("fontSize") or 14,
         fontName = ns.Database.Get("fontName"),
+        textEffect = ns.Database.Get("textEffect"),
         maxWidth = ns.Database.Get("maxWidth") or 480,
         scale = ns.Database.Get("scale") or 1.0,
     }
@@ -178,6 +179,7 @@ function NotificationManager.Initialize()
         "iconSize",
         "fontSize",
         "fontName",
+        "textEffect",
         "maxWidth",
         "scale",
     }

@@ -313,11 +313,18 @@ local function BuildAppearancePage(frame)
     )
     CreateSlider(page, "SSLSliderScale", ns.L.OPT_SCALE, "scale", -196, 0.5, 3.0, 0.1, ns.L.OPT_SCALE_DESC, FormatScale)
     CreateDropdown(page, ns.L.OPT_FONT, "fontName", ns.Media.GetFontItems, -246, ns.L.OPT_FONT_DESC)
+    CreateDropdown(page, ns.L.OPT_TEXT_EFFECT, "textEffect", {
+        { value = "DEFAULT", label = ns.L.TEXT_EFFECT_DEFAULT },
+        { value = "NONE", label = ns.L.TEXT_EFFECT_NONE },
+        { value = "SHADOW", label = ns.L.TEXT_EFFECT_SHADOW },
+        { value = "OUTLINE", label = ns.L.TEXT_EFFECT_OUTLINE },
+        { value = "THICK_OUTLINE", label = ns.L.TEXT_EFFECT_THICK_OUTLINE },
+    }, -284, ns.L.OPT_TEXT_EFFECT_DESC)
 
-    CreateSection(page, ns.L.SECTION_BACKGROUND or "Background and transparency", -306)
-    local showBackground = CreateCheckButton(page, ns.L.OPT_SHOW_BG, "showBackground", -332, ns.L.OPT_SHOW_BG_DESC)
-    local rounded = CreateCheckButton(page, ns.L.OPT_BG_ROUNDED, "backgroundRounded", -382, ns.L.OPT_BG_ROUNDED_DESC)
-    local backgroundOpacity = CreateSlider(page, "SSLSliderBgOpacity", ns.L.OPT_BG_OPACITY, "backgroundOpacity", -432, 0, 1, 0.1, ns.L.OPT_BG_OPACITY_DESC, FormatPercent)
+    CreateSection(page, ns.L.SECTION_BACKGROUND or "Background and transparency", -334)
+    local showBackground = CreateCheckButton(page, ns.L.OPT_SHOW_BG, "showBackground", -360, ns.L.OPT_SHOW_BG_DESC)
+    local rounded = CreateCheckButton(page, ns.L.OPT_BG_ROUNDED, "backgroundRounded", -410, ns.L.OPT_BG_ROUNDED_DESC)
+    local backgroundOpacity = CreateSlider(page, "SSLSliderBgOpacity", ns.L.OPT_BG_OPACITY, "backgroundOpacity", -460, 0, 1, 0.1, ns.L.OPT_BG_OPACITY_DESC, FormatPercent)
 
     page.showBackgroundWidget = showBackground
     page.iconWidgets = { iconSize }

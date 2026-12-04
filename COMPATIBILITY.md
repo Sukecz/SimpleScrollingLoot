@@ -8,6 +8,19 @@ upgrade, and reload-persistence checks passed. Manual checkbox layout and startu
 checks remain pending; this release adds no newly verified live build or locale.
 The existing interface metadata and historical verification below are unchanged.
 
+## Manual check for text effects
+
+- Open `/ssloot` and go to **Appearance**. Turn off **Show a background**.
+- Run **Preview Notifications** over a bright part of the world. Try every
+  **Text effect** and verify that changing it also updates visible rows.
+- Compare names, stack sizes, bag/bank counts and prices. Enable their controls
+  in **General** to show them. Enable **Show looted money** to check coin amounts.
+- Switch fonts with an effect selected, then select **Default (Blizzard)** to
+  verify the original look returns. Select an outline, run `/reload`, and check
+  that it is still selected and appears when looting an item.
+
+## Client verification
+
 Version 0.7.0 adds built-in and optional LibSharedMedia font selection. Offline
 font and fallback checks passed. Live font rendering, selection persistence,
 and provider disable/re-enable checks remain pending on each client family;
