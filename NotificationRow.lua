@@ -4,6 +4,7 @@ ns.NotificationRow = {}
 
 local NotificationRow = ns.NotificationRow
 local rowIdCounter = 0
+local OUTLINE_OFFSETS = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
 
 local ROUNDED_BACKDROP = {
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -14,6 +15,49 @@ local ROUNDED_BACKDROP = {
     insets = { left = 4, right = 4, top = 4, bottom = 4 },
 }
 
+local function UpdateOutline(frame, region, outlines, radius, width)
+    local layers = outlines[region]
+    local text = radius > 0 and region:IsShown() and region:GetText()
+    if not text or text == "" or text:find("|[TA]") then
+        if layers then
+            for _, layer in ipairs(layers) do
+                layer:Hide()
+            end
+        end
+        return
+    end
+
+    -- Preserve the colored foreground and avoid duplicating inline coin icons.
+    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1")
+    local path, size, flags = region:GetFont()
+    if not layers then
+        layers = {}
+        outlines[region] = layers
+        for index = 1, #OUTLINE_OFFSETS do
+            local layer = frame:CreateFontString(nil, "ARTWORK")
+            layer:SetJustifyH("LEFT")
+            layer:SetWordWrap(false)
+            if type(layer.SetMaxLines) == "function" then
+                layer:SetMaxLines(1)
+            end
+            layer:SetTextColor(0, 0, 0, 1)
+            layers[index] = layer
+        end
+    end
+
+    for index, layer in ipairs(layers) do
+        local offset = OUTLINE_OFFSETS[index]
+        layer:SetFont(path, size, flags or "")
+        layer:ClearAllPoints()
+        layer:SetPoint("LEFT", region, "LEFT", offset[1] * radius, offset[2] * radius)
+        if width then
+            layer:SetWidth(width)
+        end
+        layer:SetText(text)
+        layer:Show()
+    end
+end
+
 function NotificationRow.Create(parent)
     rowIdCounter = rowIdCounter + 1
     local frame = CreateFrame("Button", "SimpleScrollingLootRow" .. rowIdCounter, parent, "BackdropTemplate")
@@ -23,6 +67,7 @@ function NotificationRow.Create(parent)
     -- character clicks during normal play.
     frame:EnableMouse(false)
     frame:RegisterForClicks("AnyUp")
+    local outlines = {}
 
     -- Background texture
     local bg = frame:CreateTexture(nil, "BACKGROUND")
@@ -139,8 +184,14 @@ function NotificationRow.Create(parent)
         -- Apply the effect to each font string, including rows reused from the pool.
         local fontPath, fontFlags, defaultPath = ns.Media.GetFontPath(config.fontName or "")
         local effect = ns.TextEffects[config.textEffect] or ns.TextEffects.DEFAULT
+        local strength = config.textEffectStrength or ns.Defaults.textEffectStrength
+        local outlineRadius = effect.outlinePadding and (strength - 1) * 0.5 + effect.outlinePadding or 0
+        local shadowOffset = effect.shadow and strength + 1 or 0
+        -- Native shadow also strengthens outlined coin text without redrawing its icons.
+        local mainShadow = record.kind == "money" and record.coinIconsText and effect.outlinePadding
+            and outlineRadius or shadowOffset
         fontFlags = effect.flags or fontFlags or ""
-        local function ApplyFont(region, size, inheritedFont)
+        local function ApplyFont(region, size, inheritedFont, offset)
             if not region:SetFont(fontPath, size, fontFlags) then
                 region:SetFont(defaultPath, size, fontFlags)
             end
@@ -148,15 +199,15 @@ function NotificationRow.Create(parent)
                 region:SetShadowColor(inheritedFont:GetShadowColor())
                 region:SetShadowOffset(inheritedFont:GetShadowOffset())
             else
-                region:SetShadowColor(0, 0, 0, effect.shadowAlpha or 0)
-                region:SetShadowOffset(2, -2)
+                region:SetShadowColor(0, 0, 0, offset > 0 and 1 or 0)
+                region:SetShadowOffset(offset, -offset)
             end
         end
-        ApplyFont(self.mainText, fontSize, GameFontHighlight)
-        ApplyFont(self.quantityText, fontSize, GameFontNormal)
+        ApplyFont(self.mainText, fontSize, GameFontHighlight, mainShadow)
+        ApplyFont(self.quantityText, fontSize, GameFontNormal, shadowOffset)
         -- Scale secondary text proportionally; no arbitrary fixed floor.
-        ApplyFont(self.ownedText, math.max(6, fontSize - 2), GameFontNormalSmall)
-        ApplyFont(self.vendorText, math.max(6, fontSize - 2), GameFontNormalSmall)
+        ApplyFont(self.ownedText, math.max(6, fontSize - 2), GameFontNormalSmall, shadowOffset)
+        ApplyFont(self.vendorText, math.max(6, fontSize - 2), GameFontNormalSmall, shadowOffset)
 
         self:ApplyBackground(config)
 
@@ -227,6 +278,10 @@ function NotificationRow.Create(parent)
         mainWidth = math.min(mainWidth, availableMainWidth)
         self.mainText:SetWidth(mainWidth)
         self:SetWidth(math.max(80, fixedWidth + mainWidth + 12))
+        UpdateOutline(self, self.mainText, outlines, outlineRadius, mainWidth)
+        UpdateOutline(self, self.quantityText, outlines, outlineRadius)
+        UpdateOutline(self, self.ownedText, outlines, outlineRadius)
+        UpdateOutline(self, self.vendorText, outlines, outlineRadius)
 
         -- Visibility, alpha, and position are animation state owned by
         -- NotificationManager. Content refreshes must not flash a fading row

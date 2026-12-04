@@ -296,6 +296,7 @@ end
 local function BuildAppearancePage(frame)
     local page = CreatePage(frame)
     pages.appearance = page
+    page:SetHeight(558)
 
     CreateSection(page, ns.L.SECTION_SIZE or "Text and icon size", -16)
     CreateCheckButton(page, ns.L.OPT_SHOW_ICONS, "showIcons", -42, ns.L.OPT_SHOW_ICONS_DESC)
@@ -320,11 +321,14 @@ local function BuildAppearancePage(frame)
         { value = "OUTLINE", label = ns.L.TEXT_EFFECT_OUTLINE },
         { value = "THICK_OUTLINE", label = ns.L.TEXT_EFFECT_THICK_OUTLINE },
     }, -284, ns.L.OPT_TEXT_EFFECT_DESC)
+    local strengthRange = ns.ValidationRanges.textEffectStrength
+    page.textEffectStrength = CreateSlider(page, "SSLSliderTextEffectStrength", ns.L.OPT_TEXT_EFFECT_STRENGTH,
+        "textEffectStrength", -324, strengthRange.min, strengthRange.max, 1, ns.L.OPT_TEXT_EFFECT_STRENGTH_DESC)
 
-    CreateSection(page, ns.L.SECTION_BACKGROUND or "Background and transparency", -334)
-    local showBackground = CreateCheckButton(page, ns.L.OPT_SHOW_BG, "showBackground", -360, ns.L.OPT_SHOW_BG_DESC)
-    local rounded = CreateCheckButton(page, ns.L.OPT_BG_ROUNDED, "backgroundRounded", -410, ns.L.OPT_BG_ROUNDED_DESC)
-    local backgroundOpacity = CreateSlider(page, "SSLSliderBgOpacity", ns.L.OPT_BG_OPACITY, "backgroundOpacity", -460, 0, 1, 0.1, ns.L.OPT_BG_OPACITY_DESC, FormatPercent)
+    CreateSection(page, ns.L.SECTION_BACKGROUND or "Background and transparency", -374)
+    local showBackground = CreateCheckButton(page, ns.L.OPT_SHOW_BG, "showBackground", -400, ns.L.OPT_SHOW_BG_DESC)
+    local rounded = CreateCheckButton(page, ns.L.OPT_BG_ROUNDED, "backgroundRounded", -450, ns.L.OPT_BG_ROUNDED_DESC)
+    local backgroundOpacity = CreateSlider(page, "SSLSliderBgOpacity", ns.L.OPT_BG_OPACITY, "backgroundOpacity", -500, 0, 1, 0.1, ns.L.OPT_BG_OPACITY_DESC, FormatPercent)
 
     page.showBackgroundWidget = showBackground
     page.iconWidgets = { iconSize }
@@ -424,6 +428,9 @@ local function RefreshDependencies()
     for _, widget in ipairs(appearancePage.backgroundWidgets or {}) do
         widget:SetSettingEnabled(backgroundEnabled)
     end
+
+    local effect = ns.TextEffects[ns.Database.Get("textEffect")]
+    appearancePage.textEffectStrength:SetSettingEnabled(enabled and (effect.shadow or effect.outlinePadding ~= nil))
 
     local iconsEnabled = itemsEnabled and ns.Database.Get("showIcons") and true or false
     for _, widget in ipairs(appearancePage.iconWidgets or {}) do

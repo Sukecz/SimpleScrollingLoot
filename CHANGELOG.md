@@ -8,6 +8,7 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 - **Appearance > Text effect** adds shadow and two outline strengths for loot
   notification text, along with options for no effect and the Blizzard default.
+- **Text effect strength** lets you adjust the shadow or outline from 1 to 5.
 
 ## [0.8.0] - 2026-11-10
 

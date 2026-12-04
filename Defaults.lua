@@ -26,6 +26,7 @@ ns.Defaults = {
     fontSize = 18,
     fontName = "",
     textEffect = "DEFAULT",
+    textEffectStrength = 3,
     maxWidth = 480,
     rowSpacing = 1,
     scale = 1.0,
@@ -41,9 +42,9 @@ ns.Defaults = {
 ns.TextEffects = {
     DEFAULT = {},
     NONE = { flags = "" },
-    SHADOW = { flags = "", shadowAlpha = 1 },
-    OUTLINE = { flags = "OUTLINE" },
-    THICK_OUTLINE = { flags = "THICKOUTLINE" },
+    SHADOW = { flags = "", shadow = true },
+    OUTLINE = { flags = "OUTLINE", outlinePadding = 0 },
+    THICK_OUTLINE = { flags = "THICKOUTLINE", outlinePadding = 1 },
 }
 
 ns.ValidationRanges = {
@@ -54,6 +55,7 @@ ns.ValidationRanges = {
     maxVisible = { min = 1, max = 20 },
     iconSize = { min = 12, max = 64 },
     fontSize = { min = 8, max = 32 },
+    textEffectStrength = { min = 1, max = 5 },
     rowSpacing = { min = 0, max = 50 },
     scale = { min = 0.5, max = 3.0 },
     backgroundOpacity = { min = 0.0, max = 1.0 },

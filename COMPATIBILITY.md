@@ -13,11 +13,13 @@ The existing interface metadata and historical verification below are unchanged.
 - Open `/ssloot` and go to **Appearance**. Turn off **Show a background**.
 - Run **Preview Notifications** over a bright part of the world. Try every
   **Text effect** and verify that changing it also updates visible rows.
+- Compare **Text effect strength** at 1 and 5 for Shadow, Outline, and Thick
+  outline. Verify the slider is disabled for **Default (Blizzard)** and **None**.
 - Compare names, stack sizes, bag/bank counts and prices. Enable their controls
   in **General** to show them. Enable **Show looted money** to check coin amounts.
 - Switch fonts with an effect selected, then select **Default (Blizzard)** to
-  verify the original look returns. Select an outline, run `/reload`, and check
-  that it is still selected and appears when looting an item.
+  verify the original look returns. Select an outline and strength, run
+  `/reload`, and check that both persist and appear when looting an item.
 
 ## Client verification
 

@@ -50,6 +50,7 @@ local function GetRowConfig()
         fontSize = ns.Database.Get("fontSize") or 14,
         fontName = ns.Database.Get("fontName"),
         textEffect = ns.Database.Get("textEffect"),
+        textEffectStrength = ns.Database.Get("textEffectStrength"),
         maxWidth = ns.Database.Get("maxWidth") or 480,
         scale = ns.Database.Get("scale") or 1.0,
     }
@@ -180,6 +181,7 @@ function NotificationManager.Initialize()
         "fontSize",
         "fontName",
         "textEffect",
+        "textEffectStrength",
         "maxWidth",
         "scale",
     }

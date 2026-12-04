@@ -105,7 +105,8 @@ advanced controls:
 - **Appearance** controls icons, font, text size, overall size, and background.
   **Text effect** offers the Blizzard default, no effect, a shadow, a thin
   outline, or a thick outline. It applies to all notification text and works
-  with **Show a background** turned off.
+  with **Show a background** turned off. Use **Text effect strength** (1–5) to
+  increase shadow offset or outline thickness.
 - **Movement** controls placement, direction, duration, and maximum visible notifications.
 - **Advanced** contains width, travel distance, fade-out time, spacing, optional
   mouse interaction, transparency, diagnostics, and reset.

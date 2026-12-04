@@ -8,11 +8,11 @@ local function NewRegion()
     }
 
     function region:SetAllPoints() end
-    function region:ClearAllPoints() end
+    function region:ClearAllPoints() self.point = nil end
     function region:SetColorTexture() end
     function region:SetTexture() end
     function region:SetSize() end
-    function region:SetPoint() end
+    function region:SetPoint(...) self.point = { ... } end
     function region:SetJustifyH() end
     function region:SetWordWrap() end
     function region:SetMaxLines() end
@@ -22,14 +22,16 @@ local function NewRegion()
         self.fontPath, self.fontSize, self.fontFlags = path, size, flags
         return true
     end
+    function region:GetFont() return self.fontPath, self.fontSize, self.fontFlags end
     function region:SetShadowColor(r, g, b, alpha)
         self.shadowColor = { r, g, b, alpha }
     end
     function region:SetShadowOffset(x, y)
         self.shadowOffset = { x, y }
     end
-    function region:SetWidth() end
+    function region:SetWidth(width) self.width = width end
     function region:SetText(text) self.text = text or "" end
+    function region:GetText() return self.text end
     function region:GetStringWidth() return #self.text * 8 end
     function region:Show() self.shown = true end
     function region:Hide() self.shown = false end
@@ -42,6 +44,7 @@ function CreateFrame()
     local frame = {
         alpha = 1,
         shown = false,
+        fontStrings = {},
     }
 
     function frame:SetSize() end
@@ -49,7 +52,12 @@ function CreateFrame()
     function frame:EnableMouse() end
     function frame:RegisterForClicks() end
     function frame:CreateTexture() return NewRegion() end
-    function frame:CreateFontString() return NewRegion() end
+    function frame:CreateFontString(_, drawLayer)
+        local region = NewRegion()
+        region.drawLayer = drawLayer
+        table.insert(self.fontStrings, region)
+        return region
+    end
     function frame:SetScript() end
     function frame:SetBackdrop() end
     function frame:SetBackdropColor() end
@@ -119,14 +127,15 @@ for _, region in ipairs(textRegions) do
 end
 
 local modes = {
-    { effect = "SHADOW", flags = "", alpha = 1 },
-    { effect = "OUTLINE", flags = "OUTLINE", alpha = 0 },
-    { effect = "NONE", flags = "", alpha = 0 },
+    { effect = "SHADOW", flags = "", alpha = 1, offset = 4 },
+    { effect = "OUTLINE", flags = "OUTLINE", alpha = 0, offset = 0 },
+    { effect = "NONE", flags = "", alpha = 0, offset = 0 },
 }
 for _, mode in ipairs(modes) do
     row:SetRecord({ kind = "money" }, { textEffect = mode.effect, showBackground = false })
     for _, region in ipairs(textRegions) do
         assert(region.fontFlags == mode.flags and region.shadowColor[4] == mode.alpha, mode.effect)
+        assert(region.shadowOffset[1] == mode.offset and region.shadowOffset[2] == -mode.offset, mode.effect)
     end
 end
 
@@ -136,5 +145,30 @@ assert(row.mainText.shadowOffset[1] == 1 and row.mainText.shadowOffset[2] == -1)
 assert(row.vendorText.shadowColor[4] == 0.5 and row.vendorText.shadowOffset[1] == 0,
     "default must restore the inherited shadow for secondary text")
 assert(row:GetAlpha() == 0.25 and not row:IsShown(), "effect changes must preserve animation state")
+
+local outlineRow = ns.NotificationRow.Create({})
+local item = { kind = "item", name = "|cff0070ddLong Item Name|r", quantity = 2 }
+outlineRow:SetRecord(item, { textEffect = "OUTLINE", textEffectStrength = 1, showQuantity = true })
+assert(#outlineRow.fontStrings == 4, "native outline alone needs no additional layers")
+outlineRow:SetRecord(item, { textEffect = "THICK_OUTLINE", textEffectStrength = 5, showQuantity = true, maxWidth = 80 })
+assert(#outlineRow.fontStrings == 12, "each visible text field gains four shared-font outline layers")
+local layer = outlineRow.fontStrings[5]
+assert(layer.drawLayer == "ARTWORK" and layer.fontFlags == "THICKOUTLINE")
+assert(layer.point[2] == outlineRow.mainText and layer.point[4] == -3)
+assert(layer.text == "Long Item Name" and layer.width == outlineRow.mainText.width)
+assert(outlineRow.mainText.text == item.name, "foreground must retain its color codes")
+
+outlineRow:SetRecord(item, { textEffect = "THICK_OUTLINE", textEffectStrength = 2 })
+assert(#outlineRow.fontStrings == 12 and layer.point[4] == -1.5, "changing strength must reuse outline layers")
+assert(not outlineRow.fontStrings[9]:IsShown(), "outline layers must hide with their quantity text")
+local coins = "12 |TInterface\\MoneyFrame\\UI-SilverIcon:12:12:0:0|t"
+outlineRow:SetRecord({ kind = "money", coinIconsText = coins }, { textEffect = "THICK_OUTLINE", textEffectStrength = 5 })
+assert(not layer:IsShown() and outlineRow.mainText.text == coins, "coin art must not be duplicated")
+assert(outlineRow.mainText.shadowOffset[1] == 3 and outlineRow.mainText.shadowColor[4] == 1)
+
+outlineRow:SetRecord(item, { textEffect = "SHADOW", textEffectStrength = 5 })
+assert(not layer:IsShown() and outlineRow.mainText.shadowOffset[1] == 6)
+outlineRow:SetRecord(item, { textEffect = "SHADOW", textEffectStrength = 1 })
+assert(outlineRow.mainText.shadowOffset[1] == 2, "strength must change the shadow offset")
 
 print("Notification row visual-state tests passed")
