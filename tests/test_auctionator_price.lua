@@ -20,8 +20,9 @@ assert(not ns.ApiCompat.IsAuctionableBindType(4), "skip bind-as-quest")
 assert(not ns.ApiCompat.IsAuctionableBindType(nil), "skip unknown binding")
 assert(ns.ApiCompat.IsAuctionableBindType(0) and ns.ApiCompat.IsAuctionableBindType(2)
     and ns.ApiCompat.IsAuctionableBindType(3), "unbound drops, BoE, and BoU are eligible")
-ns.Database.Set("showVendorValue", true)
+ns.Database.Set("itemPriceUncommon", "VENDOR")
 assert(GetValue(Item(2, true)) == 60, "vendor pricing works without Auctionator")
+assert(GetValue(Item(0, true)) == nil, "vendor pricing applies only to the configured quality")
 
 local price, linkCalls, idCalls = 125, 0, 0
 Auctionator = { API = { v1 = {
@@ -39,8 +40,9 @@ Auctionator = { API = { v1 = {
 assert(ns.ApiCompat.HasAuctionatorPriceAPI(), "provider loaded after ApiCompat must be detected")
 assert(GetValue(Item(2, true)) == 60 and linkCalls == 0, "opt-out skips lookup")
 
-ns.Database.Set("showAuctionValue", true)
-assert(GetValue(Item(0, true)) == 60, "gray items are initially excluded")
+ns.Database.Set("itemPricePoor", "VENDOR")
+ns.Database.Set("itemPriceUncommon", "AUCTION_VENDOR")
+assert(GetValue(Item(0, true)) == 60, "vendor pricing can be used for gray items while green uses AH")
 assert(GetValue(Item(2, false)) == 60, "bound loot uses vendor value")
 assert(linkCalls == 0, "excluded items never query the provider")
 
@@ -48,17 +50,18 @@ local item = Item(2, true)
 local value, priceFormat = GetValue(item)
 assert(value == 375 and priceFormat == ns.L.AUCTION_PRICE_FORMAT, "the stack's auction price replaces its vendor price")
 assert(linkCalls == 1 and idCalls == 0, "prefer the full variant link")
-ns.Database.Set("showVendorValue", false)
+ns.Database.Set("itemPriceUncommon", "AUCTION")
 assert(GetValue(item) == 375 and linkCalls == 1, "AH works independently and reuses the visible item's value")
-ns.Database.Set("auctionPriceUncommon", false)
+ns.Database.Set("itemPriceUncommon", "NONE")
 assert(GetValue(item) == nil, "turning off a category updates the visible item")
-ns.Database.Set("auctionPricePoor", true)
+ns.Database.Set("itemPricePoor", "AUCTION")
 assert(GetValue(Item(0, true)) == 375, "a selected gray item can show an AH price")
 
-ns.Database.Set("auctionPriceUncommon", true)
+ns.Database.Set("itemPriceUncommon", "AUCTION")
+assert(GetValue(Item(2, false)) == nil, "AH only leaves the price blank for non-tradable items")
 price = nil
 assert(GetValue(Item(2, true)) == nil and idCalls == 0, "a missing link price must skip the AH label")
-ns.Database.Set("showVendorValue", true)
+ns.Database.Set("itemPriceUncommon", "AUCTION_VENDOR")
 assert(GetValue(Item(2, true)) == 60, "missing prices fall back to vendor if enabled")
 price = 0
 assert(GetValue(Item(2, true)) == 60, "ignore unusable prices")
@@ -68,9 +71,13 @@ Auctionator.API.v1.GetAuctionPriceByItemLink = nil
 assert(GetValue(Item(2, true)) == 600 and idCalls == 1, "support ID lookup with an ID-only provider")
 Auctionator = nil
 assert(GetValue(Item(2, true)) == 60, "fall back when the provider is unavailable")
+ns.Database.Set("itemPriceOther", "VENDOR")
+assert(GetValue(Item(7, true)) == 60, "other qualities have an independent vendor setting")
 assert(GetValue({ kind = "money", copper = 600 }) == nil, "pricing does not affect money notifications")
 
-ns.Database.Set("showVendorValue", false)
+ns.Database.Set("itemPriceUncommon", "AUCTION")
+ns.Database.Set("itemPriceRare", "AUCTION")
+ns.Database.Set("itemPriceEpic", "AUCTION")
 
 local links = {
     [4234] = "|cffffffff|Hitem:4234:::::::::|h[Heavy Leather]|h|r",
@@ -153,7 +160,7 @@ local function CheckFixedPreview()
 end
 
 ns.NotificationManager.Initialize()
-ns.Database.Set("auctionPriceCommon", false)
+ns.Database.Set("itemPriceCommon", "NONE")
 ns.Database.Set("minQuality", 5)
 ns.Database.Set("maxVisible", 1)
 ns.NotificationManager.ShowTestNotifications()
@@ -166,10 +173,11 @@ assert(preview[2].value == 10400 and preview[2].format == ns.L.AUCTION_PRICE_FOR
 assert(preview[3].value == 640 and preview[3].format == ns.L.AUCTION_PRICE_FORMAT)
 assert(preview[4].value == nil, "an item with no stored price stays visible")
 
-ns.Database.Set("auctionPriceUncommon", false)
-ns.Database.Set("auctionPriceCommon", true)
+ns.Database.Set("itemPriceUncommon", "VENDOR")
+ns.Database.Set("itemPriceCommon", "AUCTION")
 preview = CheckFixedPreview()
-assert(preview[1].value == 1378 and preview[2].value == nil, "quality controls update prices in place")
+assert(preview[1].value == 1378 and preview[1].format == ns.L.AUCTION_PRICE_FORMAT)
+assert(preview[2].value == 50 and preview[2].format == nil, "a vendor price can sit beside AH prices in preview")
 ns.NotificationManager.ShowTestNotifications()
 CheckFixedPreview()
 
@@ -177,8 +185,7 @@ Auctionator = nil
 ns.NotificationManager.ShowTestNotifications()
 preview = CheckFixedPreview()
 assert(preview[1].value == nil and preview[3].value == nil, "keep all four items without Auctionator")
-ns.Database.Set("showVendorValue", true)
-ns.Database.Set("showAuctionValue", false)
+ns.Database.Set("itemPriceCommon", "AUCTION_VENDOR")
 ns.NotificationManager.ShowTestNotifications()
 preview = CheckFixedPreview()
 assert(preview[1].value == 100 and preview[2].value == 50, "preview falls back to actual vendor value")

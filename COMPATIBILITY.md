@@ -17,17 +17,16 @@ The existing interface metadata and historical verification below are unchanged.
 
 - With Auctionator enabled and a completed Full Scan, confirm **Auctionator
   prices** reports **OK** in `/ssloot debug api`.
-- Enable **Show Auctionator AH value** and **Common (white)** in **General >
-  Item prices**. Disable vendor prices and run **Preview Notifications**.
-  Compare the **AH** amount for Heavy Leather to the Auctionator tooltip
-  price per unit multiplied by the preview quantity. Select only
-  **Uncommon (green)**. Verify the same four items appear in the same order and the
-  recipe gets the AH price when available. Run with both price sources off to
-  verify the same items appear with blank prices.
+- Open **Item Prices**. Set **Common (white)** to **Vendor price** and
+  **Uncommon (green)** to **Auctionator AH price**. Run **Preview Notifications**
+  and verify the merchant price for Heavy Leather and the **AH** price for the
+  recipe when Auctionator has a value. Compare each value per unit multiplied
+  by the preview quantity. Switch **Common (white)** to **No price** and
+  verify the same four items appear in the same order.
   Check real loot with a common stack and a tradable green drop.
-- Turn off **Common (white)** with vendor prices enabled. Common loot should
-  show the vendor price. Check a bind-on-pickup drop and an item with no known
-  AH price. Turn off vendor prices to confirm those rows then show no price.
+- Compare **Auctionator AH price** and **AH with vendor fallback** with a
+  bind-on-pickup drop or a drop with no known AH price. The former shows a
+  blank price field and the latter shows the merchant price when available.
 - Select **Poor (gray)** and **Minimum item quality > All qualities** to check
   gray loot with a listing in Auctionator. Reload and verify the quality
   selections persist. With Auctionator disabled, verify vendor pricing still works.

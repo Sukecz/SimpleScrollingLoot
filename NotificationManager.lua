@@ -45,9 +45,9 @@ end
 function NotificationManager.GetItemValue(record)
     if record.kind ~= "item" then return end
 
-    local qualitySetting = ns.AuctionPriceQualitySettings[record.quality]
-    if record.canPriceOnAH and qualitySetting and ns.Database.Get("showAuctionValue")
-        and ns.Database.Get(qualitySetting) then
+    local qualitySetting = ns.ItemPriceQualitySettings[record.quality] or "itemPriceOther"
+    local mode = ns.ItemPriceModes[ns.Database.Get(qualitySetting)]
+    if record.canPriceOnAH and mode.auction then
         -- Keep the value stable if a later visual or bag count update redraws the row.
         if record.auctionUnitPrice == nil then
             record.auctionUnitPrice = ns.ApiCompat.GetAuctionUnitPrice(record.itemLink, record.itemID) or false
@@ -58,7 +58,7 @@ function NotificationManager.GetItemValue(record)
         end
     end
 
-    if ns.Database.Get("showVendorValue") then
+    if mode.vendor then
         return record.sellPrice
     end
 end
@@ -207,8 +207,6 @@ function NotificationManager.Initialize()
         "showIcons",
         "showQuantity",
         "showOwnedCount",
-        "showVendorValue",
-        "showAuctionValue",
         "showBackground",
         "backgroundOpacity",
         "backgroundRounded",
@@ -225,7 +223,7 @@ function NotificationManager.Initialize()
     for _, key in ipairs(appearanceSettings) do
         ns.Database.RegisterCallback(key, NotificationManager.RefreshActiveRows)
     end
-    for _, key in pairs(ns.AuctionPriceQualitySettings) do
+    for _, key in pairs(ns.ItemPriceQualitySettings) do
         ns.Database.RegisterCallback(key, NotificationManager.RefreshActiveRows)
     end
     ns.Database.RegisterCallback("direction", NotificationManager.UpdateLayout)

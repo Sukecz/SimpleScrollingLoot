@@ -8,6 +8,10 @@ local validDirections = {
     UP = true,
     DOWN = true,
 }
+local itemPriceSettings = {}
+for _, key in pairs(ns.ItemPriceQualitySettings) do
+    itemPriceSettings[key] = true
+end
 
 local function CopyTable(src)
     if type(src) ~= "table" then return src end
@@ -76,6 +80,11 @@ local function ValidateSettings(db)
     if not ns.TextEffects[db.textEffect] then
         db.textEffect = ns.Defaults.textEffect
     end
+    for key in pairs(itemPriceSettings) do
+        if not ns.ItemPriceModes[db[key]] then
+            db[key] = ns.Defaults[key]
+        end
+    end
 
     if db.fadeDuration > db.duration then
         db.fadeDuration = db.duration
@@ -101,6 +110,36 @@ local function ValidateSettings(db)
     end
     anchor.x = math.max(-10000, math.min(10000, anchor.x))
     anchor.y = math.max(-10000, math.min(10000, anchor.y))
+end
+
+local function MigrateItemPriceSettings(db)
+    local legacyAuctionSettings = {
+        [0] = "auctionPricePoor",
+        [1] = "auctionPriceCommon",
+        [2] = "auctionPriceUncommon",
+        [3] = "auctionPriceRare",
+        [4] = "auctionPriceEpic",
+        [5] = "auctionPriceLegendary",
+    }
+    local showVendor = db.showVendorValue == true
+    local showAuction = db.showAuctionValue == true
+    for quality, key in pairs(ns.ItemPriceQualitySettings) do
+        local legacyKey = legacyAuctionSettings[quality]
+        local auctionEnabledForQuality = db[legacyKey]
+        if type(auctionEnabledForQuality) ~= "boolean" then
+            auctionEnabledForQuality = quality > 0
+        end
+        if showAuction and legacyKey and auctionEnabledForQuality then
+            db[key] = showVendor and "AUCTION_VENDOR" or "AUCTION"
+        else
+            db[key] = showVendor and "VENDOR" or "NONE"
+        end
+        if legacyKey then
+            db[legacyKey] = nil
+        end
+    end
+    db.showVendorValue = nil
+    db.showAuctionValue = nil
 end
 
 local function RunMigrations(db)
@@ -151,9 +190,9 @@ local function RunMigrations(db)
         version = 7
     end
 
-    if version < 8 then
-        -- MergeDefaults adds optional AH prices without changing the saved vendor toggle.
-        version = 8
+    if version < 9 then
+        MigrateItemPriceSettings(db)
+        version = 9
     end
 
     db.version = version
@@ -206,6 +245,8 @@ function Database.Set(key, value)
         value = ns.Defaults.direction
     elseif key == "textEffect" and not ns.TextEffects[value] then
         value = ns.Defaults.textEffect
+    elseif itemPriceSettings[key] and not ns.ItemPriceModes[value] then
+        value = ns.Defaults[key]
     elseif key == "anchor" then
         local wrapper = CopyTable(_G.SimpleScrollingLootDB)
         wrapper.anchor = CopyTable(value)

@@ -9,6 +9,12 @@ local options = ReadFile("Options.lua")
 local locale = ReadFile("Locales/enUS.lua")
 
 assert(options:find('TAB_GENERAL', 1, true), "options must provide simple page navigation")
+assert(options:find('itemPrices = ns.L.TAB_ITEM_PRICES', 1, true), "prices must have a dedicated tab")
+assert(options:find('ns.ItemPriceQualitySettings[quality]', 1, true), "the price dropdowns cover all qualities")
+assert(options:find('value = "VENDOR", label = ns.L.ITEM_PRICE_VENDOR', 1, true),
+    "each quality must allow vendor-only pricing")
+assert(options:find('value = "AUCTION_VENDOR", label = ns.L.ITEM_PRICE_AUCTION_VENDOR', 1, true),
+    "each quality must offer explicit vendor fallback")
 assert(options:find('TAB_APPEARANCE', 1, true), "options must include an appearance page")
 assert(options:find('TAB_MOVEMENT', 1, true), "options must include a movement and position page")
 assert(options:find('TAB_ADVANCED', 1, true), "options must keep technical controls separate")

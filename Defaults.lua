@@ -1,20 +1,19 @@
 local addonName, ns = ...
 
 ns.Defaults = {
-    version = 8,
+    version = 9,
     enabled = true,
     showLoginMessage = true,
     minQuality = 1,
     showItems = true,
     showMoney = false,
-    showVendorValue = false,
-    showAuctionValue = false,
-    auctionPricePoor = false,
-    auctionPriceCommon = true,
-    auctionPriceUncommon = true,
-    auctionPriceRare = true,
-    auctionPriceEpic = true,
-    auctionPriceLegendary = true,
+    itemPricePoor = "NONE",
+    itemPriceCommon = "NONE",
+    itemPriceUncommon = "NONE",
+    itemPriceRare = "NONE",
+    itemPriceEpic = "NONE",
+    itemPriceLegendary = "NONE",
+    itemPriceOther = "NONE",
     showQuantity = true,
     showOwnedCount = false,
     showIcons = true,
@@ -46,13 +45,21 @@ ns.Defaults = {
     debug = false,
 }
 
-ns.AuctionPriceQualitySettings = {
-    [0] = "auctionPricePoor",
-    [1] = "auctionPriceCommon",
-    [2] = "auctionPriceUncommon",
-    [3] = "auctionPriceRare",
-    [4] = "auctionPriceEpic",
-    [5] = "auctionPriceLegendary",
+ns.ItemPriceQualitySettings = {
+    [0] = "itemPricePoor",
+    [1] = "itemPriceCommon",
+    [2] = "itemPriceUncommon",
+    [3] = "itemPriceRare",
+    [4] = "itemPriceEpic",
+    [5] = "itemPriceLegendary",
+    [6] = "itemPriceOther",
+}
+
+ns.ItemPriceModes = {
+    NONE = {},
+    VENDOR = { vendor = true },
+    AUCTION = { auction = true },
+    AUCTION_VENDOR = { auction = true, vendor = true },
 }
 
 ns.TextEffects = {

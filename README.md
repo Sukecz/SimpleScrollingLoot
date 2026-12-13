@@ -104,6 +104,7 @@ advanced controls:
 
 - **General** chooses what appears and which item qualities are shown. Disable
   **Show login message** at the bottom of this tab to hide the startup chat hint.
+- **Item Prices** selects a price source for each item quality.
 - **Appearance** controls icons, font, text size, overall size, and background.
   **Text effect** offers the Blizzard default, no effect, a shadow, a thin
   outline, or a thick outline. It applies to all notification text and works
@@ -123,20 +124,28 @@ click **Move Notifications**. The settings window closes so the blue box is
 unobstructed. Use **Test Notifications** as often as needed, drag the blue box
 into place, and click **Save** to lock it and return to settings.
 
-### Auctionator prices
+### Item prices
 
-1. Enable [Auctionator](https://www.curseforge.com/wow/addons/auctionator) and
-   complete a **Full Scan** on your realm. Existing scan data works immediately.
-2. Open **/ssloot > General > Item prices** and enable **Show Auctionator AH value**.
-   Choose which qualities use AH prices. Common through Legendary are selected by
-   default when you turn this on. Select **Poor (gray)** and set **Minimum item
-   quality** to **All qualities** to include gray loot.
-3. Keep **Show vendor value** enabled to see vendor prices for unselected
-   qualities and items without an Auctionator price.
+Open **/ssloot > Item Prices** and choose one source per quality.
+
+| Choice | Displayed value |
+| --- | --- |
+| **No price** | Price field hidden |
+| **Vendor price** | Merchant sell price |
+| **Auctionator AH price** | Saved AH price, with a blank price field when unavailable |
+| **AH with vendor fallback** | Saved AH price, or merchant sell price when unavailable |
+
+Prices are off for all qualities on a fresh install. Existing vendor and AH
+preferences are carried over to the corresponding rows. Select **All qualities**
+in **General > Minimum item quality** to include gray loot.
+
+For AH prices, enable [Auctionator](https://www.curseforge.com/wow/addons/auctionator)
+and complete a **Full Scan** on your realm. Existing scan data works immediately.
 
 An **AH** value is Auctionator's last recorded lowest buyout per unit multiplied
 by the looted amount. With no suitable listing in a recent scan, an item's saved
-price can be older. Bind-on-pickup and quest-bound items use the vendor fallback.
+price can be older. Bind-on-pickup and quest-bound items follow the selected
+merchant pricing option.
 Simple Scrolling Loot reads the existing database while you loot and uses fresh
 scan data for subsequent notifications as Auctionator updates it.
 With item notifications enabled, **Preview Notifications** displays four

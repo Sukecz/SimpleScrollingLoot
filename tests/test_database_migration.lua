@@ -20,11 +20,11 @@ SimpleScrollingLootDB = {
 
 ns.Database.Initialize()
 
-assert(SimpleScrollingLootDB.version == 8, "database must migrate to version 8")
-assert(SimpleScrollingLootDB.showVendorValue == true, "upgrades must preserve the vendor preference")
-assert(SimpleScrollingLootDB.showAuctionValue == false, "upgrades must leave Auctionator pricing opt-in")
-assert(SimpleScrollingLootDB.auctionPricePoor == false and SimpleScrollingLootDB.auctionPriceCommon == true,
-    "off-by-default pricing must retain usable per-quality defaults")
+assert(SimpleScrollingLootDB.version == 9, "database must migrate to version 9")
+for _, key in pairs(ns.ItemPriceQualitySettings) do
+    assert(ns.Database.Get(key) == "VENDOR", "the old vendor switch applies to every quality")
+end
+assert(SimpleScrollingLootDB.showVendorValue == nil, "retire the old global vendor switch")
 assert(SimpleScrollingLootDB.fontName == "", "upgrades preserve the default font")
 assert(SimpleScrollingLootDB.textEffect == "DEFAULT", "upgrades preserve the default text style")
 assert(SimpleScrollingLootDB.textEffectStrength == 3, "upgrades use medium strength")
@@ -41,6 +41,36 @@ assert(SimpleScrollingLootDB.showHonor == nil, "unverified honor setting must be
 assert(SimpleScrollingLootDB.showOwnedCount == false, "owned count must default to disabled")
 
 print("Database migration tests passed")
+
+SimpleScrollingLootDB = {
+    version = 8,
+    showVendorValue = true,
+    showAuctionValue = true,
+    auctionPricePoor = true,
+    auctionPriceCommon = false,
+    auctionPriceRare = "invalid",
+    unknownPreference = 17,
+}
+ns.Database.Initialize()
+assert(ns.Database.Get("itemPricePoor") == "AUCTION_VENDOR")
+assert(ns.Database.Get("itemPriceCommon") == "VENDOR", "a quality opted out of AH must keep vendor value")
+assert(ns.Database.Get("itemPriceRare") == "AUCTION_VENDOR", "an invalid legacy toggle uses its old default")
+assert(ns.Database.Get("itemPriceOther") == "VENDOR", "other qualities retain global vendor value")
+assert(SimpleScrollingLootDB.showAuctionValue == nil and SimpleScrollingLootDB.auctionPriceCommon == nil)
+assert(SimpleScrollingLootDB.unknownPreference == 17, "retain unrelated saved preferences")
+
+SimpleScrollingLootDB = {
+    version = 8,
+    showAuctionValue = true,
+    showVendorValue = false,
+    auctionPriceCommon = false,
+}
+ns.Database.Initialize()
+assert(ns.Database.Get("itemPricePoor") == "NONE")
+assert(ns.Database.Get("itemPriceCommon") == "NONE")
+assert(ns.Database.Get("itemPriceUncommon") == "AUCTION", "AH-only use migrates without vendor fallback")
+assert(ns.Database.Get("itemPriceLegendary") == "AUCTION")
+assert(ns.Database.Get("itemPriceOther") == "NONE")
 
 SimpleScrollingLootDB = "corrupt"
 ns.Database.Initialize()
@@ -62,6 +92,13 @@ assert(SimpleScrollingLootDB.duration == ns.Defaults.duration, "invalid numeric 
 assert(SimpleScrollingLootDB.fadeDuration <= SimpleScrollingLootDB.duration, "fade must not exceed duration")
 assert(type(SimpleScrollingLootDB.anchor) == "table", "invalid nested table must be replaced")
 
+SimpleScrollingLootDB.itemPriceRare = "INVALID"
+ns.Database.Initialize()
+assert(ns.Database.Get("itemPriceRare") == "NONE", "invalid saved price mode must use its default")
+ns.Database.Set("itemPriceRare", "AUCTION_VENDOR")
+ns.Database.Set("itemPriceRare", "INVALID")
+assert(ns.Database.Get("itemPriceRare") == "NONE", "unknown price modes cannot be set")
+
 ns.Database.Set("textEffect", "SHADOW")
 ns.Database.Set("textEffectStrength", 9)
 ns.Database.Initialize()
@@ -70,15 +107,15 @@ assert(ns.Database.Get("textEffectStrength") == 5, "saved effect strength must b
 ns.Database.Set("textEffect", "INVALID")
 assert(ns.Database.Get("textEffect") == "DEFAULT", "invalid new effect must use its default")
 ns.Database.Set("textEffect", "THICK_OUTLINE")
-ns.Database.Set("showAuctionValue", true)
-ns.Database.Set("auctionPriceCommon", false)
-ns.Database.Set("auctionPricePoor", true)
+ns.Database.Set("itemPriceCommon", "VENDOR")
+ns.Database.Set("itemPricePoor", "AUCTION")
 ns.Database.Initialize()
-assert(ns.Database.Get("showAuctionValue") and ns.Database.Get("auctionPricePoor"))
-assert(not ns.Database.Get("auctionPriceCommon"), "explicit category opt-out must survive initialization")
+assert(ns.Database.Get("itemPriceCommon") == "VENDOR")
+assert(ns.Database.Get("itemPricePoor") == "AUCTION", "independent price modes survive initialization")
 ns.Database.Reset()
-assert(not ns.Database.Get("showAuctionValue") and not ns.Database.Get("auctionPricePoor"))
-assert(ns.Database.Get("auctionPriceCommon"), "reset must restore the default categories")
+for _, key in pairs(ns.ItemPriceQualitySettings) do
+    assert(ns.Database.Get(key) == "NONE", "reset turns price display off for every quality")
+end
 assert(ns.Database.Get("textEffect") == "DEFAULT", "reset must restore the default effect")
 assert(ns.Database.Get("textEffectStrength") == 3, "reset must restore medium strength")
 

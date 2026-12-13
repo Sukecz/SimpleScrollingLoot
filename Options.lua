@@ -16,6 +16,7 @@ local movePreviewButton = nil
 
 local PAGE_ORDER = {
     "general",
+    "itemPrices",
     "appearance",
     "movement",
     "advanced",
@@ -55,16 +56,14 @@ local function CreateSection(parent, titleText, y)
     line:SetHeight(1)
 end
 
-local function CreateCheckButton(parent, labelText, dbKey, y, description, column)
+local function CreateCheckButton(parent, labelText, dbKey, y, description)
     local button = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
+    button:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y)
     button.Text:SetText(labelText)
-    local function Layout(_, width)
-        local columnWidth = (width - 36) / (column and 3 or 1)
-        button:SetPoint("TOPLEFT", parent, "TOPLEFT", 18 + (column or 0) * columnWidth, y)
-        button.Text:SetWidth(math.max(1, columnWidth - 34))
-    end
-    Layout(parent, parent:GetWidth())
-    parent:HookScript("OnSizeChanged", Layout)
+    button.Text:SetWidth(math.max(1, parent:GetWidth() - 70))
+    parent:HookScript("OnSizeChanged", function(_, width)
+        button.Text:SetWidth(math.max(1, width - 70))
+    end)
     button.Text:SetJustifyH("LEFT")
     button.dbKey = dbKey
     AddTooltip(button, labelText, description)
@@ -263,7 +262,6 @@ end
 local function BuildGeneralPage(frame)
     local page = CreatePage(frame)
     pages.general = page
-    page:SetHeight(520)
 
     CreateSection(page, ns.L.SECTION_NOTIFICATIONS or "What should appear?", -16)
     CreateCheckButton(page, ns.L.OPT_ENABLE, "enabled", -42, ns.L.OPT_ENABLE_DESC)
@@ -281,33 +279,42 @@ local function BuildGeneralPage(frame)
     CreateSection(page, ns.L.SECTION_ITEM_DETAILS, -210)
     local quantity = CreateCheckButton(page, ns.L.OPT_SHOW_QUANTITY, "showQuantity", -236, ns.L.OPT_SHOW_QUANTITY_DESC)
     local owned = CreateCheckButton(page, ns.L.OPT_SHOW_OWNED_COUNT, "showOwnedCount", -272, ns.L.OPT_SHOW_OWNED_COUNT_DESC)
+    CreateCheckButton(page, ns.L.OPT_SHOW_LOGIN_MESSAGE, "showLoginMessage", -318, ns.L.OPT_SHOW_LOGIN_MESSAGE_DESC)
 
-    CreateSection(page, ns.L.SECTION_ITEM_PRICES, -318)
-    local vendor = CreateCheckButton(page, ns.L.OPT_SHOW_VENDOR, "showVendorValue", -344, ns.L.OPT_SHOW_VENDOR_DESC, 0)
-    local auction = CreateCheckButton(page, ns.L.OPT_SHOW_AUCTION, "showAuctionValue", -344, ns.L.OPT_SHOW_AUCTION_DESC, 1)
-    page.auctionQualityWidgets = {}
-    for quality = 0, #ns.AuctionPriceQualitySettings do
-        local widget = CreateCheckButton(
+    page.itemWidgets = { minimumQuality, quantity, owned }
+end
+
+local function BuildItemPricesPage(frame)
+    local page = CreatePage(frame)
+    pages.itemPrices = page
+    page:SetHeight(418)
+
+    CreateSection(page, ns.L.SECTION_ITEM_PRICES, -16)
+    local modes = {
+        { value = "NONE", label = ns.L.ITEM_PRICE_NONE },
+        { value = "VENDOR", label = ns.L.ITEM_PRICE_VENDOR },
+        { value = "AUCTION", label = ns.L.ITEM_PRICE_AUCTION },
+        { value = "AUCTION_VENDOR", label = ns.L.ITEM_PRICE_AUCTION_VENDOR },
+    }
+    page.itemWidgets = {}
+    for quality = 0, #ns.ItemPriceQualitySettings do
+        local widget = CreateDropdown(
             page,
-            ns.L.AUCTION_PRICE_QUALITIES[quality],
-            ns.AuctionPriceQualitySettings[quality],
-            -380 - math.floor(quality / 3) * 32,
-            ns.L.OPT_AUCTION_QUALITY_DESC,
-            quality % 3
+            ns.L.ITEM_PRICE_QUALITIES[quality],
+            ns.ItemPriceQualitySettings[quality],
+            modes,
+            -50 - quality * 44,
+            ns.L.ITEM_PRICE_MODE_DESC
         )
-        table.insert(page.auctionQualityWidgets, widget)
+        table.insert(page.itemWidgets, widget)
     end
 
     local auctionHint = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    auctionHint:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -449)
-    auctionHint:SetPoint("TOPRIGHT", page, "TOPRIGHT", -24, -449)
+    auctionHint:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -359)
+    auctionHint:SetPoint("TOPRIGHT", page, "TOPRIGHT", -24, -359)
     auctionHint:SetJustifyH("LEFT")
     auctionHint:SetTextColor(0.72, 0.72, 0.72)
     page.auctionHint = auctionHint
-
-    CreateCheckButton(page, ns.L.OPT_SHOW_LOGIN_MESSAGE, "showLoginMessage", -482, ns.L.OPT_SHOW_LOGIN_MESSAGE_DESC)
-
-    page.itemWidgets = { minimumQuality, quantity, owned, vendor, auction }
 end
 
 local function FormatPercent(value)
@@ -434,9 +441,10 @@ end
 
 local function RefreshDependencies()
     local generalPage = pages.general
+    local itemPricesPage = pages.itemPrices
     local appearancePage = pages.appearance
     local movementPage = pages.movement
-    if not generalPage or not appearancePage or not movementPage then return end
+    if not generalPage or not itemPricesPage or not appearancePage or not movementPage then return end
 
     local enabled = ns.Database.Get("enabled") and true or false
     for _, widget in ipairs(allWidgets) do
@@ -445,14 +453,13 @@ local function RefreshDependencies()
     end
 
     local itemsEnabled = enabled and ns.Database.Get("showItems") and true or false
-    for _, widget in ipairs(generalPage.itemWidgets or {}) do
+    for _, widget in ipairs(generalPage.itemWidgets) do
         widget:SetSettingEnabled(itemsEnabled)
     end
-    local auctionEnabled = itemsEnabled and ns.Database.Get("showAuctionValue")
-    for _, widget in ipairs(generalPage.auctionQualityWidgets) do
-        widget:SetSettingEnabled(auctionEnabled)
+    for _, widget in ipairs(itemPricesPage.itemWidgets) do
+        widget:SetSettingEnabled(itemsEnabled)
     end
-    generalPage.auctionHint:SetText(ns.ApiCompat.HasAuctionatorPriceAPI()
+    itemPricesPage.auctionHint:SetText(ns.ApiCompat.HasAuctionatorPriceAPI()
         and ns.L.OPT_AUCTION_SCAN_HINT or ns.L.OPT_AUCTION_UNAVAILABLE)
 
     local backgroundEnabled = enabled and ns.Database.Get("showBackground") and true or false
@@ -494,6 +501,7 @@ end
 local function CreateTabs(frame)
     local tabLabels = {
         general = ns.L.TAB_GENERAL or "General",
+        itemPrices = ns.L.TAB_ITEM_PRICES,
         appearance = ns.L.TAB_APPEARANCE or "Appearance",
         movement = ns.L.TAB_MOVEMENT or "Movement & Position",
         advanced = ns.L.TAB_ADVANCED or "Advanced",
@@ -668,6 +676,7 @@ local function CreateOptionsWindow()
     subtitle:SetTextColor(0.72, 0.72, 0.72)
 
     BuildGeneralPage(frame)
+    BuildItemPricesPage(frame)
     BuildAppearancePage(frame)
     BuildMovementPage(frame)
     BuildAdvancedPage(frame)
