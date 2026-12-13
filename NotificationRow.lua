@@ -156,7 +156,7 @@ function NotificationRow.Create(parent)
         end
     end)
 
-    function frame:SetRecord(record, config, price, isAuctionPrice)
+    function frame:SetRecord(record, config, price, priceFormat)
         self.record = record
         self.itemLink = record.itemLink
 
@@ -243,8 +243,8 @@ function NotificationRow.Create(parent)
 
             if price and price > 0 then
                 local formattedPrice = ns.ApiCompat.FormatMoney(price)
-                if isAuctionPrice then
-                    formattedPrice = string.format(ns.L.AUCTION_PRICE_FORMAT, formattedPrice)
+                if priceFormat then
+                    formattedPrice = string.format(priceFormat, formattedPrice)
                 end
                 self.priceText:SetText(formattedPrice)
                 self.priceText:Show()

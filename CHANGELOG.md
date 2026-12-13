@@ -11,6 +11,11 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 - AH prices show the estimate for the looted stack. When enabled, vendor value
   still applies to items without a usable AH price or outside the selected qualities.
 
+### Fixed
+
+- Preview displays a labeled AH example for selected qualities whenever no
+  saved Auctionator price is available, including with vendor prices disabled.
+
 ## [0.9.0] - 2026-12-04
 
 ### Added

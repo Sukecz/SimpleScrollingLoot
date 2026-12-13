@@ -18,9 +18,11 @@ The existing interface metadata and historical verification below are unchanged.
 - With Auctionator enabled and a completed Full Scan, confirm **Auctionator
   prices** reports **OK** in `/ssloot debug api`.
 - Enable **Show Auctionator AH value** and **Common (white)** in **General >
-  Item prices**. Run **Preview Notifications**. Compare the **AH** value for
-  Runecloth or Heavy Leather to the Auctionator tooltip price per unit multiplied
-  by the preview quantity. Check a real stack and a tradable green drop.
+  Item prices**. Disable vendor prices and run **Preview Notifications**.
+  Compare a price labeled **AH** to the Auctionator tooltip price per unit
+  multiplied by the preview quantity. An example without a stored price shows
+  **AH (sample)**. Select only **Uncommon (green)** and repeat the preview.
+  Check real loot with a common stack and a tradable green drop.
 - Turn off **Common (white)** with vendor prices enabled. Common loot should
   show the vendor price. Check a bind-on-pickup drop and an item with no known
   AH price. Turn off vendor prices to confirm those rows then show no price.
