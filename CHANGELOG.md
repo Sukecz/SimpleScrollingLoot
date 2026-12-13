@@ -13,8 +13,8 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 ### Fixed
 
-- Preview displays a labeled AH example for selected qualities whenever no
-  saved Auctionator price is available, including with vendor prices disabled.
+- Preview prioritizes items with a stored Auctionator price for selected
+  qualities and uses the same pricing as actual loot.
 
 ## [0.9.0] - 2026-12-04
 

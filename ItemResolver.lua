@@ -28,13 +28,14 @@ local function FinishRecord(record, callback)
 end
 
 local function PopulateRecord(record)
-    local name, _, quality, _, _, _, _, _, _, texture, sellPrice, _, _, bindType =
-        ns.ApiCompat.GetItemInfo(record.itemLink)
+    local name, itemLink, quality, _, _, _, _, _, _, texture, sellPrice, _, _, bindType =
+        ns.ApiCompat.GetItemInfo(record.itemLink or record.itemID)
     if not name then
         return false
     end
 
     record.name = name
+    record.itemLink = record.itemLink or itemLink
     record.quality = quality or 1
     record.texture = texture or "Interface\\Icons\\INV_Misc_QuestionMark"
     record.sellPrice = (sellPrice or 0) * (record.quantity or 1)
@@ -52,7 +53,9 @@ local function EnsureTimeoutCheck()
 end
 
 function ItemResolver.Resolve(itemRecord, callback)
-    if not itemRecord or not itemRecord.itemLink then return end
+    if not itemRecord then return end
+    local requestKey = GetRequestKey(itemRecord)
+    if not requestKey then return end
 
     if PopulateRecord(itemRecord) then
         FinishRecord(itemRecord, callback)
@@ -63,11 +66,10 @@ function ItemResolver.Resolve(itemRecord, callback)
     itemRecord.callback = callback
     table.insert(pendingQueue, itemRecord)
 
-    local requestKey = GetRequestKey(itemRecord)
     if not requestedItems[requestKey] then
         requestedItems[requestKey] = true
-        ns.ApiCompat.RequestItemData(itemRecord.itemLink)
-        ns.Debug.Log("Item %s not cached yet, requested server load.", tostring(itemRecord.itemLink))
+        ns.ApiCompat.RequestItemData(requestKey)
+        ns.Debug.Log("Item %s not cached yet, requested server load.", tostring(requestKey))
     end
     EnsureTimeoutCheck()
 

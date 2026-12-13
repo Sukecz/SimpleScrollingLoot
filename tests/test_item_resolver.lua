@@ -18,7 +18,7 @@ local ns = {
             return data.name, "canonical-link", data.quality, nil, nil, nil, nil, nil, nil,
                 data.texture, data.sellPrice, nil, nil, data.bindType
         end,
-        IsAuctionableBindType = function(bindType) return bindType == 2 end,
+        IsAuctionableBindType = function(bindType) return bindType == 0 or bindType == 2 end,
         RequestItemData = function()
             requestCount = requestCount + 1
             return true
@@ -71,5 +71,20 @@ assert(resolved[#resolved].sellPrice == 100, "vendor value must include quantity
 assert(resolved[#resolved].resolved == true, "cached item must resolve immediately")
 assert(resolved[#resolved].canPriceOnAH, "resolved bind-on-equip items are eligible for AH pricing")
 assert(resolved[#resolved].itemLink == cachedLink, "pricing must retain the original variant link")
+
+ns.ItemResolver.Resolve({ itemID = 6661, quantity = 1 }, function(record)
+    table.insert(resolved, record)
+end)
+assert(requestCount == 2 and ns.ItemResolver.GetPendingCount() == 1, "an uncached preview ID requests item data")
+itemCache[6661] = {
+    name = "Recipe: Savory Deviate Delight",
+    quality = 2,
+    sellPrice = 115,
+    bindType = 0,
+}
+ns.ItemResolver.OnItemInfoReceived(6661, true)
+local preview = resolved[#resolved]
+assert(preview.itemLink == "canonical-link", "preview uses the link returned by the client")
+assert(preview.canPriceOnAH and preview.sellPrice == 115, "preview resolves tradeability and actual vendor value")
 
 print("ItemResolver tests passed")

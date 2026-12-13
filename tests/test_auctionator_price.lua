@@ -1,5 +1,7 @@
 local ns = {}
-for _, file in ipairs({ "ApiCompat.lua", "Locales/enUS.lua", "Defaults.lua", "Database.lua", "NotificationManager.lua" }) do
+for _, file in ipairs({
+    "ApiCompat.lua", "Locales/enUS.lua", "Defaults.lua", "Database.lua", "ItemResolver.lua", "NotificationManager.lua",
+}) do
     assert(loadfile(file))("SimpleScrollingLoot", ns)
 end
 ns.Database.Initialize()
@@ -69,46 +71,54 @@ assert(GetValue(Item(2, true)) == 60, "fall back when the provider is unavailabl
 assert(GetValue({ kind = "money", copper = 600 }) == nil, "pricing does not affect money notifications")
 
 ns.Database.Set("showVendorValue", false)
-local preview = Item(2, true)
-preview.isPreview = true
-preview.previewAuctionPrice = 650
-local previewValue, previewFormat = GetValue(preview)
-assert(previewValue == 650 and previewFormat == ns.L.PREVIEW_AUCTION_PRICE_FORMAT,
-    "AH-only preview should show a labeled sample when there is no scan price")
-preview = Item(2, true)
-preview.previewAuctionPrice = 650
-assert(GetValue(preview) == nil, "real loot must never display a preview price")
 
-local sawPreviewID
+local links = {
+    [10978] = "|cff0070dd|Hitem:10978:::::::::|h[Small Glimmering Shard]|h|r",
+    [6661] = "|cff1eff00|Hitem:6661:::::::::|h[Recipe: Savory Deviate Delight]|h|r",
+    [14047] = "|cffffffff|Hitem:14047:::::::::|h[Runecloth]|h|r",
+}
+local qualities = { [10978] = 3, [6661] = 2, [14047] = 1 }
+local prices = { [10978] = 320, [6661] = 10400, [14047] = 500 }
+ns.ApiCompat.GetItemInfo = function(id)
+    assert(type(id) == "number" and links[id], "preview must resolve an actual item ID")
+    local link = links[id]
+    return link:match("|h%[(.-)%]|h"), link, qualities[id], nil, nil, nil, nil, nil, nil, "icon", 50, nil, nil, 0
+end
 Auctionator = { API = { v1 = {
-    GetAuctionPriceByItemLink = function()
-        error("preview must not query by its fabricated item link")
+    GetAuctionPriceByItemLink = function(_, link)
+        local id = tonumber(string.match(link, "item:(%d+)"))
+        assert(link == links[id], "preview must price the link obtained from the game")
+        return prices[id]
     end,
     GetAuctionPriceByItemID = function(_, id)
-        sawPreviewID = id
-        return 120
+        return prices[id]
     end,
 } } }
-preview = Item(2, true)
-preview.isPreview = true
-preview.previewAuctionPrice = 650
-previewValue, previewFormat = GetValue(preview)
-assert(previewValue == 360 and previewFormat == ns.L.AUCTION_PRICE_FORMAT and sawPreviewID == preview.itemID,
-    "known preview items must prefer the actual Auctionator price over the sample")
 
 local emitted = {}
 ns.NotificationManager.AddNotification = function(record)
     emitted[#emitted + 1] = record
 end
-for quality, setting in pairs(ns.AuctionPriceQualitySettings) do
-    ns.Database.Set(setting, quality == 2)
-end
+ns.Database.Set("auctionPriceCommon", false)
 ns.Database.Set("maxVisible", 1)
-Auctionator = nil
 ns.NotificationManager.ShowTestNotifications()
-local newest = emitted[#emitted]
-previewValue, previewFormat = GetValue(newest)
-assert(newest.quality == 2 and previewValue > 0 and previewFormat == ns.L.PREVIEW_AUCTION_PRICE_FORMAT,
-    "the newest preview should show the selected quality even with a one-row limit")
+assert(#emitted == 1 and emitted[1].itemID == 6661, "prefer a priced item of an enabled quality")
+local previewValue, previewFormat = GetValue(emitted[1])
+assert(previewValue == 10400 and previewFormat == ns.L.AUCTION_PRICE_FORMAT, "preview uses the actual AH price")
+
+ns.Database.Set("auctionPriceUncommon", false)
+emitted = {}
+ns.NotificationManager.ShowTestNotifications()
+assert(#emitted == 1 and emitted[1].itemID == 10978, "respect selection and show only a priced rare item")
+previewValue, previewFormat = GetValue(emitted[1])
+assert(previewValue == 640 and previewFormat == ns.L.AUCTION_PRICE_FORMAT, "preview multiplies the AH price by quantity")
+
+Auctionator = nil
+emitted = {}
+ns.NotificationManager.ShowTestNotifications()
+assert(#emitted == 1 and emitted[1].itemID == 14047, "preview remains available without Auctionator")
+assert(GetValue(emitted[1]) == nil, "without either price source the preview has no price")
+ns.Database.Set("showVendorValue", true)
+assert(GetValue(emitted[1]) == 250, "preview uses the real vendor price times quantity as fallback")
 
 print("Auctionator price tests passed")

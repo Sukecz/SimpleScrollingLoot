@@ -20,8 +20,10 @@ The existing interface metadata and historical verification below are unchanged.
 - Enable **Show Auctionator AH value** and **Common (white)** in **General >
   Item prices**. Disable vendor prices and run **Preview Notifications**.
   Compare a price labeled **AH** to the Auctionator tooltip price per unit
-  multiplied by the preview quantity. An example without a stored price shows
-  **AH (sample)**. Select only **Uncommon (green)** and repeat the preview.
+  multiplied by the preview quantity. Select only **Uncommon (green)** and
+  repeat with a saved price for **Recipe: Savory Deviate Delight** or
+  **Recipe: Elixir of Giant Growth**. With both price sources unavailable,
+  the preview leaves the price blank.
   Check real loot with a common stack and a tradable green drop.
 - Turn off **Common (white)** with vendor prices enabled. Common loot should
   show the vendor price. Check a bind-on-pickup drop and an item with no known

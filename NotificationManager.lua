@@ -8,7 +8,21 @@ local anchorUnlocked = false
 local activeRows = {}
 local rowPool = {}
 local animDriverFrame = nil
+local previewGeneration = 0
 local LAYOUT_TRANSITION_DURATION = 0.12
+local PREVIEW_ITEMS = {
+    { itemID = 14047, quality = 1, quantity = 5 }, -- Runecloth
+    { itemID = 4234, quality = 1, quantity = 2 }, -- Heavy Leather
+    { itemID = 20725, quality = 4, quantity = 1 }, -- Nexus Crystal
+    { itemID = 6661, quality = 2, quantity = 1 }, -- Recipe: Savory Deviate Delight
+    { itemID = 6663, quality = 2, quantity = 1 }, -- Recipe: Elixir of Giant Growth
+    { itemID = 10978, quality = 3, quantity = 2 }, -- Small Glimmering Shard
+    { itemID = 14344, quality = 3, quantity = 2 }, -- Large Brilliant Shard
+    { itemID = 14551, quality = 4, quantity = 1 }, -- Edgemaster's Handguards
+    { itemID = 2589, quality = 1, quantity = 5 }, -- Linen Cloth
+    { itemID = 7073, quality = 0, quantity = 2 }, -- Broken Fang
+    { itemID = 19019, quality = 5, quantity = 1 }, -- Thunderfury
+}
 
 function NotificationManager.CalculateTravelY(baseOffset, progress, travelDistance, direction)
     local directionMultiplier = direction == "DOWN" and -1 or 1
@@ -39,22 +53,15 @@ function NotificationManager.GetItemValue(record)
     if record.kind ~= "item" then return end
 
     local qualitySetting = ns.AuctionPriceQualitySettings[record.quality]
-    if qualitySetting and ns.Database.Get("showAuctionValue") and ns.Database.Get(qualitySetting) then
+    if record.canPriceOnAH and qualitySetting and ns.Database.Get("showAuctionValue")
+        and ns.Database.Get(qualitySetting) then
         -- Keep the value stable if a later visual or bag count update redraws the row.
-        if record.canPriceOnAH and record.auctionUnitPrice == nil then
-            -- The preview uses fabricated links for display. Its known items have real IDs.
-            local itemLink
-            if not record.isPreview then
-                itemLink = record.itemLink
-            end
-            record.auctionUnitPrice = ns.ApiCompat.GetAuctionUnitPrice(itemLink, record.itemID) or false
+        if record.auctionUnitPrice == nil then
+            record.auctionUnitPrice = ns.ApiCompat.GetAuctionUnitPrice(record.itemLink, record.itemID) or false
         end
         if record.auctionUnitPrice then
             local value = math.floor(record.auctionUnitPrice * (record.quantity or 1) + 0.5)
             return value, ns.L.AUCTION_PRICE_FORMAT
-        end
-        if record.isPreview and record.previewAuctionPrice then
-            return record.previewAuctionPrice, ns.L.PREVIEW_AUCTION_PRICE_FORMAT
         end
     end
 
@@ -85,7 +92,6 @@ end
 
 local function UpdateOwnedCount(record, config)
     if not record or record.kind ~= "item" then return end
-    if record.isPreview then return end
     if not config.showOwnedCount then
         record.bagCount = nil
         record.bankCount = nil
@@ -462,58 +468,45 @@ function NotificationManager.IsAnchorUnlocked()
     return anchorUnlocked
 end
 
-local function GetPreviewAuctionQuality()
-    if not ns.Database.Get("showAuctionValue") then return end
-
+local function SelectPreviewItems(limit)
+    local preferredItems, otherItems = {}, {}
     local minQuality = ns.Database.Get("minQuality") or 0
-    for quality = 0, #ns.AuctionPriceQualitySettings do
-        if quality >= minQuality and ns.Database.Get(ns.AuctionPriceQualitySettings[quality]) then
-            return quality
+    local useAuctionPrices = ns.Database.Get("showAuctionValue") and ns.ApiCompat.HasAuctionatorPriceAPI()
+    for _, item in ipairs(PREVIEW_ITEMS) do
+        if item.quality >= minQuality then
+            -- The ID lookup only selects candidates. The row prices the resolved link like real loot.
+            local qualitySetting = ns.AuctionPriceQualitySettings[item.quality]
+            local hasAuctionPrice = useAuctionPrices and ns.Database.Get(qualitySetting)
+                and ns.ApiCompat.GetAuctionUnitPrice(nil, item.itemID)
+            local candidates = hasAuctionPrice and preferredItems or otherItems
+            candidates[#candidates + 1] = item
+            if #preferredItems == limit then break end
         end
     end
+    for index = 1, math.min(limit - #preferredItems, #otherItems) do
+        preferredItems[#preferredItems + 1] = otherItems[index]
+    end
+    return preferredItems
 end
 
 function NotificationManager.ShowTestNotifications()
-    local testItems = {
-        {
-            kind = "item", itemID = 14047, name = ns.L.TEST_ITEM_1,
-            itemLink = "|cffffffff|Hitem:14047:0:0:0:0:0:0:0|h[Runecloth]|h|r",
-            quality = 1, quantity = 5, bagCount = 28, bankCount = 20, sellPrice = 250,
-            isPreview = true, canPriceOnAH = true, previewAuctionPrice = 2750,
-        },
-        {
-            kind = "item", itemID = 4234, name = ns.L.TEST_ITEM_2,
-            itemLink = "|cffffffff|Hitem:4234:0:0:0:0:0:0:0|h[Heavy Leather]|h|r",
-            quality = 1, quantity = 2, bagCount = 17, bankCount = 0, sellPrice = 150,
-            isPreview = true, canPriceOnAH = true, previewAuctionPrice = 1350,
-        },
-        {
-            kind = "item", itemID = 12360, name = ns.L.TEST_ITEM_3,
-            itemLink = "|cffa335ee|Hitem:12360:0:0:0:0:0:0:0|h[Arcanite Bar]|h|r",
-            quality = 4, quantity = 1, bagCount = 1, bankCount = 3, sellPrice = 50000,
-            isPreview = true, previewAuctionPrice = 185000,
-        },
-        { kind = "money", copper = 2580, formattedText = ns.ApiCompat.FormatMoney(2580), coinIconsText = ns.ApiCompat.GetCoinIconsText(2580) },
-    }
-
-    local auctionQuality = GetPreviewAuctionQuality()
-    local auctionPreview
-    for _, rec in ipairs(testItems) do
-        if rec.itemID then
-            rec.texture = ns.ApiCompat.GetItemIcon(rec.itemID) or "Interface\\Icons\\INV_Misc_QuestionMark"
-        end
-        if not auctionPreview and auctionQuality ~= nil and rec.quality == auctionQuality then
-            auctionPreview = rec
-        else
-            NotificationManager.AddNotification(rec)
-        end
-    end
-
-    if auctionQuality ~= nil then
-        -- Add the priced example last so it survives even when only one row can be shown.
-        NotificationManager.AddNotification(auctionPreview or {
-            kind = "item", name = ns.L.TEST_AUCTION_ITEM, quality = auctionQuality, quantity = 2,
-            texture = "Interface\\Icons\\INV_Misc_QuestionMark", isPreview = true, previewAuctionPrice = 8200,
+    if not ns.Database.Get("enabled") then return end
+    if ns.Database.Get("showMoney") then
+        NotificationManager.AddNotification({
+            kind = "money", copper = 2580,
+            formattedText = ns.ApiCompat.FormatMoney(2580), coinIconsText = ns.ApiCompat.GetCoinIconsText(2580),
         })
+    end
+    if not ns.Database.Get("showItems") then return end
+
+    previewGeneration = previewGeneration + 1
+    local generation = previewGeneration
+    local limit = math.min(3, math.floor(ns.Database.Get("maxVisible") or 3))
+    for _, item in ipairs(SelectPreviewItems(limit)) do
+        ns.ItemResolver.Resolve({ kind = "item", itemID = item.itemID, quantity = item.quantity }, function(record)
+            if record.resolved and generation == previewGeneration then
+                NotificationManager.AddNotification(record)
+            end
+        end)
     end
 end

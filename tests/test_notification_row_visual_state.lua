@@ -175,8 +175,6 @@ assert(outlineRow.mainText.shadowOffset[1] == 2, "strength must change the shado
 
 outlineRow:SetRecord(item, {}, 250, ns.L.AUCTION_PRICE_FORMAT)
 assert(outlineRow.priceText:IsShown() and outlineRow.priceText.text == "AH 250c", "label Auctionator prices")
-outlineRow:SetRecord(item, {}, 200, ns.L.PREVIEW_AUCTION_PRICE_FORMAT)
-assert(outlineRow.priceText.text == "AH (sample) 200c", "distinguish sample prices from scan prices")
 outlineRow:SetRecord(item, {}, 50)
 assert(outlineRow.priceText:IsShown() and outlineRow.priceText.text == "50c", "vendor fallback uses the original display")
 outlineRow:SetRecord({ kind = "money" }, {})
