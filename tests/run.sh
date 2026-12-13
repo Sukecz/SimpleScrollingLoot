@@ -63,4 +63,8 @@ grep -qx '## X-Flavor: Forever' SimpleScrollingLoot_Camelot.toc
 grep -Fqx '## IconTexture: Interface\AddOns\SimpleScrollingLoot\assets\addon-icon.tga' SimpleScrollingLoot_Camelot.toc
 file assets/addon-icon.tga | grep -Fq '256 x 256 x 32'
 
+for toc in SimpleScrollingLoot.toc SimpleScrollingLoot_TBC.toc SimpleScrollingLoot_Camelot.toc; do
+    grep -qx '## OptionalDeps: Auctionator' "$toc"
+done
+
 echo "All Lua 5.1 and TOC checks passed."

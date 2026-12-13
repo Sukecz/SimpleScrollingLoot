@@ -4,6 +4,7 @@
 ## Author: Simple Scrolling Loot Authors
 ## Version: 0.9.0
 ## SavedVariables: SimpleScrollingLootDB
+## OptionalDeps: Auctionator
 ## X-Curse-Project-ID: 1624616
 ## X-Flavor: TBC
 ## AllowLoadGameType: tbc

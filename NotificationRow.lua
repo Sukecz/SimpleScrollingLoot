@@ -129,11 +129,10 @@ function NotificationRow.Create(parent)
     ownedText:SetTextColor(0.7, 0.7, 0.7, 1.0)
     frame.ownedText = ownedText
 
-    -- Vendor value text
-    local vendorText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    vendorText:SetPoint("LEFT", ownedText, "RIGHT", 10, 0)
-    vendorText:SetTextColor(0.7, 0.7, 0.7, 1.0)
-    frame.vendorText = vendorText
+    local priceText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    priceText:SetPoint("LEFT", ownedText, "RIGHT", 10, 0)
+    priceText:SetTextColor(0.7, 0.7, 0.7, 1.0)
+    frame.priceText = priceText
 
     -- Tooltip events
     frame:SetScript("OnEnter", function(self)
@@ -157,7 +156,7 @@ function NotificationRow.Create(parent)
         end
     end)
 
-    function frame:SetRecord(record, config)
+    function frame:SetRecord(record, config, price, isAuctionPrice)
         self.record = record
         self.itemLink = record.itemLink
 
@@ -207,7 +206,7 @@ function NotificationRow.Create(parent)
         ApplyFont(self.quantityText, fontSize, GameFontNormal, shadowOffset)
         -- Scale secondary text proportionally; no arbitrary fixed floor.
         ApplyFont(self.ownedText, math.max(6, fontSize - 2), GameFontNormalSmall, shadowOffset)
-        ApplyFont(self.vendorText, math.max(6, fontSize - 2), GameFontNormalSmall, shadowOffset)
+        ApplyFont(self.priceText, math.max(6, fontSize - 2), GameFontNormalSmall, shadowOffset)
 
         self:ApplyBackground(config)
 
@@ -242,12 +241,16 @@ function NotificationRow.Create(parent)
                 self.ownedText:SetText("")
             end
 
-            if config.showVendorValue and record.sellPrice and record.sellPrice > 0 then
-                self.vendorText:SetText(ns.ApiCompat.FormatMoney(record.sellPrice))
-                self.vendorText:Show()
+            if price and price > 0 then
+                local formattedPrice = ns.ApiCompat.FormatMoney(price)
+                if isAuctionPrice then
+                    formattedPrice = string.format(ns.L.AUCTION_PRICE_FORMAT, formattedPrice)
+                end
+                self.priceText:SetText(formattedPrice)
+                self.priceText:Show()
             else
-                self.vendorText:Hide()
-                self.vendorText:SetText("")
+                self.priceText:Hide()
+                self.priceText:SetText("")
             end
 
         elseif record.kind == "money" then
@@ -255,7 +258,7 @@ function NotificationRow.Create(parent)
             self.mainText:SetTextColor(1.0, 1.0, 1.0, 1.0)
             self.quantityText:Hide()
             self.ownedText:Hide()
-            self.vendorText:Hide()
+            self.priceText:Hide()
 
         end
 
@@ -265,14 +268,14 @@ function NotificationRow.Create(parent)
         local mainWidth = self.mainText:GetStringWidth() or 0
         local quantWidth = self.quantityText:IsShown() and (self.quantityText:GetStringWidth() or 0) or 0
         local ownedWidth = self.ownedText:IsShown() and (self.ownedText:GetStringWidth() or 0) or 0
-        local vendorWidth = self.vendorText:IsShown() and (self.vendorText:GetStringWidth() or 0) or 0
+        local priceWidth = self.priceText:IsShown() and (self.priceText:GetStringWidth() or 0) or 0
         local iconWidth = self.icon:IsShown() and iconSize or 0
 
         local fixedWidth = iconWidth
         if iconWidth > 0 then fixedWidth = fixedWidth + 6 end
         if quantWidth > 0 then fixedWidth = fixedWidth + 6 + quantWidth end
         if ownedWidth > 0 then fixedWidth = fixedWidth + 10 + ownedWidth end
-        if vendorWidth > 0 then fixedWidth = fixedWidth + 10 + vendorWidth end
+        if priceWidth > 0 then fixedWidth = fixedWidth + 10 + priceWidth end
 
         local availableMainWidth = math.max(40, maxWidth - fixedWidth - 12)
         mainWidth = math.min(mainWidth, availableMainWidth)
@@ -281,7 +284,7 @@ function NotificationRow.Create(parent)
         UpdateOutline(self, self.mainText, outlines, outlineRadius, mainWidth)
         UpdateOutline(self, self.quantityText, outlines, outlineRadius)
         UpdateOutline(self, self.ownedText, outlines, outlineRadius)
-        UpdateOutline(self, self.vendorText, outlines, outlineRadius)
+        UpdateOutline(self, self.priceText, outlines, outlineRadius)
 
         -- Visibility, alpha, and position are animation state owned by
         -- NotificationManager. Content refreshes must not flash a fading row

@@ -49,6 +49,7 @@ function CompatibilityProbe.RunReport()
         { name = "Item icon", available = capabilities.itemIcon },
         { name = "Item count (bags and bank)", available = capabilities.itemCount, optional = true },
         { name = "Item quality color", available = capabilities.itemQualityColor },
+        { name = "Auctionator prices", available = capabilities.auctionatorPrice, optional = true },
         { name = "GetMoney", available = capabilities.money },
         { name = "CreateFrame", available = capabilities.frame },
         { name = "C_Timer.After", available = capabilities.timer },

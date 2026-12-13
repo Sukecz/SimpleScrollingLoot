@@ -89,10 +89,12 @@ GameFontNormalSmall = {
 local ns = {
     ApiCompat = {
         GetItemQualityColor = function() return 1, 1, 1 end,
+        FormatMoney = function(copper) return copper .. "c" end,
     },
 }
 
 assert(loadfile("Defaults.lua"))("SimpleScrollingLoot", ns)
+assert(loadfile("Locales/enUS.lua"))("SimpleScrollingLoot", ns)
 assert(loadfile("Media.lua"))("SimpleScrollingLoot", ns)
 assert(loadfile("NotificationRow.lua"))("SimpleScrollingLoot", ns)
 
@@ -116,12 +118,12 @@ assert(not row:IsShown(), "content setup must not show a pooled row before posit
 ns.Media.GetFontPath = function() return "custom.ttf", "", "default.ttf" end
 row:SetRecord({ kind = "money" }, { fontSize = 18 })
 assert(row.mainText.fontPath == "custom.ttf" and row.quantityText.fontPath == "custom.ttf")
-assert(row.ownedText.fontPath == "custom.ttf" and row.vendorText.fontSize == 16)
+assert(row.ownedText.fontPath == "custom.ttf" and row.priceText.fontSize == 16)
 ns.Media.GetFontPath = function() return "missing.ttf", "MONOCHROME", "default.ttf" end
 row:SetRecord({ kind = "money" }, { fontSize = 18, textEffect = "THICK_OUTLINE" })
-assert(row.mainText.fontPath == "default.ttf" and row.vendorText.fontPath == "default.ttf")
+assert(row.mainText.fontPath == "default.ttf" and row.priceText.fontPath == "default.ttf")
 
-local textRegions = { row.mainText, row.quantityText, row.ownedText, row.vendorText }
+local textRegions = { row.mainText, row.quantityText, row.ownedText, row.priceText }
 for _, region in ipairs(textRegions) do
     assert(region.fontFlags == "THICKOUTLINE" and region.shadowColor[4] == 0)
 end
@@ -142,7 +144,7 @@ end
 row:SetRecord({ kind = "money" }, { textEffect = "DEFAULT" })
 assert(row.mainText.fontFlags == "MONOCHROME", "default must restore Blizzard font flags")
 assert(row.mainText.shadowOffset[1] == 1 and row.mainText.shadowOffset[2] == -1)
-assert(row.vendorText.shadowColor[4] == 0.5 and row.vendorText.shadowOffset[1] == 0,
+assert(row.priceText.shadowColor[4] == 0.5 and row.priceText.shadowOffset[1] == 0,
     "default must restore the inherited shadow for secondary text")
 assert(row:GetAlpha() == 0.25 and not row:IsShown(), "effect changes must preserve animation state")
 
@@ -170,5 +172,14 @@ outlineRow:SetRecord(item, { textEffect = "SHADOW", textEffectStrength = 5 })
 assert(not layer:IsShown() and outlineRow.mainText.shadowOffset[1] == 6)
 outlineRow:SetRecord(item, { textEffect = "SHADOW", textEffectStrength = 1 })
 assert(outlineRow.mainText.shadowOffset[1] == 2, "strength must change the shadow offset")
+
+outlineRow:SetRecord(item, {}, 250, true)
+assert(outlineRow.priceText:IsShown() and outlineRow.priceText.text == "AH 250c", "label Auctionator prices")
+outlineRow:SetRecord(item, {}, 50)
+assert(outlineRow.priceText:IsShown() and outlineRow.priceText.text == "50c", "vendor fallback uses the original display")
+outlineRow:SetRecord({ kind = "money" }, {})
+assert(not outlineRow.priceText:IsShown(), "a pooled money row must hide the previous item's value")
+outlineRow:SetRecord(item, {})
+assert(not outlineRow.priceText:IsShown() and outlineRow.priceText.text == "", "hide missing prices")
 
 print("Notification row visual-state tests passed")

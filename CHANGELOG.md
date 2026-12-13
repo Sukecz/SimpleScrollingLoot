@@ -4,6 +4,13 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **General > Item prices** can show Auctionator AH values for individually
+  selected qualities from Poor to Legendary. The option is off by default.
+- AH prices show the estimate for the looted stack. When enabled, vendor value
+  still applies to items without a usable AH price or outside the selected qualities.
+
 ## [0.9.0] - 2026-12-04
 
 ### Added

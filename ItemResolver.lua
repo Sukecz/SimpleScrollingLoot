@@ -28,17 +28,17 @@ local function FinishRecord(record, callback)
 end
 
 local function PopulateRecord(record)
-    local name, link, quality, _, _, _, _, _, _, texture, sellPrice =
+    local name, _, quality, _, _, _, _, _, _, texture, sellPrice, _, _, bindType =
         ns.ApiCompat.GetItemInfo(record.itemLink)
     if not name then
         return false
     end
 
     record.name = name
-    record.itemLink = link or record.itemLink
     record.quality = quality or 1
     record.texture = texture or "Interface\\Icons\\INV_Misc_QuestionMark"
     record.sellPrice = (sellPrice or 0) * (record.quantity or 1)
+    record.canPriceOnAH = type(quality) == "number" and ns.ApiCompat.IsAuctionableBindType(bindType)
     record.resolved = true
     return true
 end
@@ -95,6 +95,7 @@ function ItemResolver.ProcessPending(now)
             rec.quality = 1
             rec.texture = "Interface\\Icons\\INV_Misc_QuestionMark"
             rec.sellPrice = 0
+            rec.canPriceOnAH = false
             rec.resolved = false
 
             local callback = rec.callback

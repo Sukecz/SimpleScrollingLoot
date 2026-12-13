@@ -15,8 +15,10 @@ local ns = {
         GetItemInfo = function(itemLink)
             local data = itemCache[itemLink]
             if not data then return nil end
-            return data.name, itemLink, data.quality, nil, nil, nil, nil, nil, nil, data.texture, data.sellPrice
+            return data.name, "canonical-link", data.quality, nil, nil, nil, nil, nil, nil,
+                data.texture, data.sellPrice, nil, nil, data.bindType
         end,
+        IsAuctionableBindType = function(bindType) return bindType == 2 end,
         RequestItemData = function()
             requestCount = requestCount + 1
             return true
@@ -46,6 +48,7 @@ assert(ns.ItemResolver.GetPendingCount() == 2, "each loot record must remain que
 now = 16
 ns.ItemResolver.ProcessPending(now)
 assert(#resolved == 2, "all pending records must fall back after timeout")
+assert(resolved[1].canPriceOnAH == false, "unknown bind types after timeout must use vendor fallback")
 assert(ns.ItemResolver.GetPendingCount() == 0, "timed-out records must leave the queue")
 
 local cachedLink = "|cff0070dd|Hitem:54321:0|h[Cached]|h|r"
@@ -54,6 +57,7 @@ itemCache[cachedLink] = {
     quality = 3,
     texture = "cached-icon",
     sellPrice = 25,
+    bindType = 2,
 }
 ns.ItemResolver.Resolve({
     itemLink = cachedLink,
@@ -65,5 +69,7 @@ end)
 
 assert(resolved[#resolved].sellPrice == 100, "vendor value must include quantity")
 assert(resolved[#resolved].resolved == true, "cached item must resolve immediately")
+assert(resolved[#resolved].canPriceOnAH, "resolved bind-on-equip items are eligible for AH pricing")
+assert(resolved[#resolved].itemLink == cachedLink, "pricing must retain the original variant link")
 
 print("ItemResolver tests passed")

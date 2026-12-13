@@ -7,6 +7,7 @@ assert(loadfile("Database.lua"))("SimpleScrollingLoot", ns)
 
 SimpleScrollingLootDB = {
     version = 1,
+    showVendorValue = true,
     backgroundStyle = "DIALOG",
     backgroundRed = 0.8,
     backgroundGreen = 0.2,
@@ -19,7 +20,11 @@ SimpleScrollingLootDB = {
 
 ns.Database.Initialize()
 
-assert(SimpleScrollingLootDB.version == 7, "database must migrate to version 7")
+assert(SimpleScrollingLootDB.version == 8, "database must migrate to version 8")
+assert(SimpleScrollingLootDB.showVendorValue == true, "upgrades must preserve the vendor preference")
+assert(SimpleScrollingLootDB.showAuctionValue == false, "upgrades must leave Auctionator pricing opt-in")
+assert(SimpleScrollingLootDB.auctionPricePoor == false and SimpleScrollingLootDB.auctionPriceCommon == true,
+    "off-by-default pricing must retain usable per-quality defaults")
 assert(SimpleScrollingLootDB.fontName == "", "upgrades preserve the default font")
 assert(SimpleScrollingLootDB.textEffect == "DEFAULT", "upgrades preserve the default text style")
 assert(SimpleScrollingLootDB.textEffectStrength == 3, "upgrades use medium strength")
@@ -65,7 +70,15 @@ assert(ns.Database.Get("textEffectStrength") == 5, "saved effect strength must b
 ns.Database.Set("textEffect", "INVALID")
 assert(ns.Database.Get("textEffect") == "DEFAULT", "invalid new effect must use its default")
 ns.Database.Set("textEffect", "THICK_OUTLINE")
+ns.Database.Set("showAuctionValue", true)
+ns.Database.Set("auctionPriceCommon", false)
+ns.Database.Set("auctionPricePoor", true)
+ns.Database.Initialize()
+assert(ns.Database.Get("showAuctionValue") and ns.Database.Get("auctionPricePoor"))
+assert(not ns.Database.Get("auctionPriceCommon"), "explicit category opt-out must survive initialization")
 ns.Database.Reset()
+assert(not ns.Database.Get("showAuctionValue") and not ns.Database.Get("auctionPricePoor"))
+assert(ns.Database.Get("auctionPriceCommon"), "reset must restore the default categories")
 assert(ns.Database.Get("textEffect") == "DEFAULT", "reset must restore the default effect")
 assert(ns.Database.Get("textEffectStrength") == 3, "reset must restore medium strength")
 

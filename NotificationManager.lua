@@ -35,12 +35,31 @@ function NotificationManager.CalculateLocationCounts(bagCount, totalCount, quant
     return bags, math.max(0, total - bags)
 end
 
+function NotificationManager.GetItemValue(record)
+    if record.kind ~= "item" then return end
+
+    local qualitySetting = ns.AuctionPriceQualitySettings[record.quality]
+    if record.canPriceOnAH and qualitySetting and ns.Database.Get("showAuctionValue")
+        and ns.Database.Get(qualitySetting) then
+        -- Keep the value stable if a later visual or bag count update redraws the row.
+        if record.auctionUnitPrice == nil then
+            record.auctionUnitPrice = ns.ApiCompat.GetAuctionUnitPrice(record.itemLink, record.itemID) or false
+        end
+        if record.auctionUnitPrice then
+            return math.floor(record.auctionUnitPrice * (record.quantity or 1) + 0.5), true
+        end
+    end
+
+    if ns.Database.Get("showVendorValue") then
+        return record.sellPrice
+    end
+end
+
 local function GetRowConfig()
     return {
         showIcons = ns.Database.Get("showIcons"),
         showQuantity = ns.Database.Get("showQuantity"),
         showOwnedCount = ns.Database.Get("showOwnedCount"),
-        showVendorValue = ns.Database.Get("showVendorValue"),
         showBackground = ns.Database.Get("showBackground"),
         backgroundOpacity = ns.Database.Get("backgroundOpacity"),
         backgroundRounded = ns.Database.Get("backgroundRounded"),
@@ -172,6 +191,7 @@ function NotificationManager.Initialize()
         "showQuantity",
         "showOwnedCount",
         "showVendorValue",
+        "showAuctionValue",
         "showBackground",
         "backgroundOpacity",
         "backgroundRounded",
@@ -186,6 +206,9 @@ function NotificationManager.Initialize()
         "scale",
     }
     for _, key in ipairs(appearanceSettings) do
+        ns.Database.RegisterCallback(key, NotificationManager.RefreshActiveRows)
+    end
+    for _, key in pairs(ns.AuctionPriceQualitySettings) do
         ns.Database.RegisterCallback(key, NotificationManager.RefreshActiveRows)
     end
     ns.Database.RegisterCallback("direction", NotificationManager.UpdateLayout)
@@ -240,7 +263,7 @@ function NotificationManager.AddNotification(record)
 
     local row = GetRowFromPool()
     row:SetScale(config.scale)
-    row:SetRecord(record, config)
+    row:SetRecord(record, config, NotificationManager.GetItemValue(record))
 
     local spawnTime = GetTime()
     local entry = {
@@ -272,9 +295,10 @@ end
 function NotificationManager.RefreshActiveRows()
     local config = GetRowConfig()
     for _, entry in ipairs(activeRows) do
-        UpdateOwnedCount(entry.row.record, config)
+        local record = entry.row.record
+        UpdateOwnedCount(record, config)
         entry.row:SetScale(config.scale)
-        entry.row:SetRecord(entry.row.record, config)
+        entry.row:SetRecord(record, config, NotificationManager.GetItemValue(record))
         entry.opacity = config.rowOpacity or 1.0
     end
     NotificationManager.UpdateLayout()
@@ -432,8 +456,8 @@ end
 
 function NotificationManager.ShowTestNotifications()
     local testItems = {
-        { kind = "item", itemID = 14047, name = ns.L.TEST_ITEM_1 or "Runecloth", itemLink = "|cffffffff|Hitem:14047:0:0:0:0:0:0:0|h[Runecloth]|h|r", quality = 1, quantity = 5, bagCount = 28, bankCount = 20, isPreview = true, sellPrice = 250 },
-        { kind = "item", itemID = 4234, name = ns.L.TEST_ITEM_2 or "Heavy Leather", itemLink = "|cffffffff|Hitem:4234:0:0:0:0:0:0:0|h[Heavy Leather]|h|r", quality = 1, quantity = 2, bagCount = 17, bankCount = 0, isPreview = true, sellPrice = 150 },
+        { kind = "item", itemID = 14047, name = ns.L.TEST_ITEM_1 or "Runecloth", itemLink = "|cffffffff|Hitem:14047:0:0:0:0:0:0:0|h[Runecloth]|h|r", quality = 1, quantity = 5, bagCount = 28, bankCount = 20, isPreview = true, sellPrice = 250, canPriceOnAH = true },
+        { kind = "item", itemID = 4234, name = ns.L.TEST_ITEM_2 or "Heavy Leather", itemLink = "|cffffffff|Hitem:4234:0:0:0:0:0:0:0|h[Heavy Leather]|h|r", quality = 1, quantity = 2, bagCount = 17, bankCount = 0, isPreview = true, sellPrice = 150, canPriceOnAH = true },
         { kind = "item", itemID = 12360, name = ns.L.TEST_ITEM_3 or "Arcanite Bar", itemLink = "|cffa335ee|Hitem:12360:0:0:0:0:0:0:0|h[Arcanite Bar]|h|r", quality = 4, quantity = 1, bagCount = 1, bankCount = 3, isPreview = true, sellPrice = 50000 },
         { kind = "money", copper = 2580, formattedText = ns.ApiCompat.FormatMoney(2580), coinIconsText = ns.ApiCompat.GetCoinIconsText(2580) },
     }

@@ -48,6 +48,8 @@ loot matrix were not captured. See
 - **Item Loot Notifications**: Displays item icon, rarity-colored name, and stack quantity.
 - **Money Notifications**: Formatted gold, silver, and copper gains with coin icons.
 - **Optional Vendor Value**: Shows total vendor sell price for looted items.
+- **Optional Auctionator Value**: Replaces vendor value for selected item
+  qualities with an **AH** estimate for the looted stack.
 - **Optional Bag & Bank Counts**: Shows separate non-zero quantities of the
   looted item held in bags and bank.
 - **Standalone Rendering**: Completely independent frame rendering (does NOT rely on Blizzard Scrolling Combat Text or `CombatText_AddMessage`).
@@ -120,6 +122,23 @@ Use **Preview Notifications** at any time. To change the starting position,
 click **Move Notifications**. The settings window closes so the blue box is
 unobstructed. Use **Test Notifications** as often as needed, drag the blue box
 into place, and click **Save** to lock it and return to settings.
+
+### Auctionator prices
+
+1. Enable [Auctionator](https://www.curseforge.com/wow/addons/auctionator) and
+   complete a **Full Scan** on your realm. Existing scan data works immediately.
+2. Open **/ssloot > General > Item prices** and enable **Show Auctionator AH value**.
+   Choose which qualities use AH prices. Common through Legendary are selected by
+   default when you turn this on. Select **Poor (gray)** and set **Minimum item
+   quality** to **All qualities** to include gray loot.
+3. Keep **Show vendor value** enabled to see vendor prices for unselected
+   qualities and items without an Auctionator price.
+
+An **AH** value is Auctionator's last recorded lowest buyout per unit multiplied
+by the looted amount. With no suitable listing in a recent scan, an item's saved
+price can be older. Bind-on-pickup and quest-bound items use the vendor fallback.
+Simple Scrolling Loot reads the existing database while you loot and uses fresh
+scan data for subsequent notifications as Auctionator updates it.
 
 ## Support
 

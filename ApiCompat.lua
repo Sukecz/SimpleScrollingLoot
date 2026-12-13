@@ -14,6 +14,32 @@ local hasModernItemIconAPI  = C_Item and type(C_Item.GetItemIconByID) == "functi
 local hasLegacyItemIconAPI  = type(GetItemIcon) == "function"
 local hasModernItemCountAPI = C_Item and type(C_Item.GetItemCount) == "function"
 
+local function GetAuctionatorAPI()
+    return Auctionator and Auctionator.API and Auctionator.API.v1
+end
+
+function ApiCompat.HasAuctionatorPriceAPI()
+    local api = GetAuctionatorAPI()
+    return api ~= nil and (type(api.GetAuctionPriceByItemLink) == "function"
+        or type(api.GetAuctionPriceByItemID) == "function")
+end
+
+function ApiCompat.GetAuctionUnitPrice(itemLink, itemID)
+    local api = GetAuctionatorAPI()
+    if not api then return nil end
+
+    -- Let Auctionator select the database key for the specific item variant.
+    local price
+    if type(itemLink) == "string" and type(api.GetAuctionPriceByItemLink) == "function" then
+        price = api.GetAuctionPriceByItemLink(addonName, itemLink)
+    elseif type(itemID) == "number" and type(api.GetAuctionPriceByItemID) == "function" then
+        price = api.GetAuctionPriceByItemID(addonName, itemID)
+    end
+    if type(price) == "number" and price > 0 and price < math.huge then
+        return price
+    end
+end
+
 function ApiCompat.GetAddonMetadata(field)
     if type(C_AddOns) == "table" and type(C_AddOns.GetAddOnMetadata) == "function" then
         return C_AddOns.GetAddOnMetadata(addonName, field)
@@ -69,6 +95,7 @@ function ApiCompat.GetCapabilities()
         itemIcon = hasModernItemIconAPI or hasLegacyItemIconAPI,
         itemCount = hasModernItemCountAPI,
         itemQualityColor = hasModernQualityAPI or hasLegacyQualityAPI,
+        auctionatorPrice = ApiCompat.HasAuctionatorPriceAPI(),
         money = type(GetMoney) == "function",
         frame = type(CreateFrame) == "function",
         timer = type(C_Timer) == "table" and type(C_Timer.After) == "function",
@@ -122,10 +149,10 @@ function ApiCompat.GetItemInfo(itemIdentifier)
     if hasModernItemAPI then
         local itemName, itemLink, itemQuality, itemLevel, itemMinLevel, itemType, itemSubType,
               itemStackCount, itemEquipLoc, itemTexture, sellPrice, classID, subclassID,
-              bindType, expacID, setID, isCraftingReagent = C_Item.GetItemInfo(itemIdentifier)
+              bindType = C_Item.GetItemInfo(itemIdentifier)
         if itemName then
             return itemName, itemLink, itemQuality, itemLevel, itemMinLevel, itemType, itemSubType,
-                   itemStackCount, itemEquipLoc, itemTexture, sellPrice
+                   itemStackCount, itemEquipLoc, itemTexture, sellPrice, classID, subclassID, bindType
         end
     end
 
@@ -134,6 +161,11 @@ function ApiCompat.GetItemInfo(itemIdentifier)
     end
 
     return nil
+end
+
+function ApiCompat.IsAuctionableBindType(bindType)
+    -- Enum.ItemBind values for None, OnEquip, and OnUse in Classic.
+    return bindType == 0 or bindType == 2 or bindType == 3
 end
 
 -- Item Info Request Load wrapper (for uncached item data)

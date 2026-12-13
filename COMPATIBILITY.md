@@ -13,6 +13,21 @@ upgrade, and reload-persistence checks passed. Manual checkbox layout and startu
 checks remain pending; this release adds no newly verified live build or locale.
 The existing interface metadata and historical verification below are unchanged.
 
+## Manual check for Auctionator prices
+
+- With Auctionator enabled and a completed Full Scan, confirm **Auctionator
+  prices** reports **OK** in `/ssloot debug api`.
+- Enable **Show Auctionator AH value** and **Common (white)** in **General >
+  Item prices**. Run **Preview Notifications**. Compare the **AH** value for
+  Runecloth or Heavy Leather to the Auctionator tooltip price per unit multiplied
+  by the preview quantity. Check a real stack and a tradable green drop.
+- Turn off **Common (white)** with vendor prices enabled. Common loot should
+  show the vendor price. Check a bind-on-pickup drop and an item with no known
+  AH price. Turn off vendor prices to confirm those rows then show no price.
+- Select **Poor (gray)** and **Minimum item quality > All qualities** to check
+  gray loot with a listing in Auctionator. Reload and verify the quality
+  selections persist. With Auctionator disabled, verify vendor pricing still works.
+
 ## Manual check for text effects
 
 - Open `/ssloot` and go to **Appearance**. Turn off **Show a background**.

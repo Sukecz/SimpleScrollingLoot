@@ -55,14 +55,16 @@ local function CreateSection(parent, titleText, y)
     line:SetHeight(1)
 end
 
-local function CreateCheckButton(parent, labelText, dbKey, y, description)
+local function CreateCheckButton(parent, labelText, dbKey, y, description, column)
     local button = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
-    button:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y)
     button.Text:SetText(labelText)
-    button.Text:SetWidth(math.max(1, parent:GetWidth() - 70))
-    parent:HookScript("OnSizeChanged", function(self, width)
-        button.Text:SetWidth(math.max(1, width - 70))
-    end)
+    local function Layout(_, width)
+        local columnWidth = (width - 36) / (column and 3 or 1)
+        button:SetPoint("TOPLEFT", parent, "TOPLEFT", 18 + (column or 0) * columnWidth, y)
+        button.Text:SetWidth(math.max(1, columnWidth - 34))
+    end
+    Layout(parent, parent:GetWidth())
+    parent:HookScript("OnSizeChanged", Layout)
     button.Text:SetJustifyH("LEFT")
     button.dbKey = dbKey
     AddTooltip(button, labelText, description)
@@ -261,28 +263,51 @@ end
 local function BuildGeneralPage(frame)
     local page = CreatePage(frame)
     pages.general = page
+    page:SetHeight(520)
 
     CreateSection(page, ns.L.SECTION_NOTIFICATIONS or "What should appear?", -16)
     CreateCheckButton(page, ns.L.OPT_ENABLE, "enabled", -42, ns.L.OPT_ENABLE_DESC)
-    CreateCheckButton(page, ns.L.OPT_SHOW_ITEMS, "showItems", -92, ns.L.OPT_SHOW_ITEMS_DESC)
-    CreateCheckButton(page, ns.L.OPT_SHOW_MONEY, "showMoney", -142, ns.L.OPT_SHOW_MONEY_DESC)
+    CreateCheckButton(page, ns.L.OPT_SHOW_ITEMS, "showItems", -80, ns.L.OPT_SHOW_ITEMS_DESC)
+    CreateCheckButton(page, ns.L.OPT_SHOW_MONEY, "showMoney", -118, ns.L.OPT_SHOW_MONEY_DESC)
     local minimumQuality = CreateDropdown(
         page,
         ns.L.OPT_MIN_QUALITY,
         "minQuality",
         QualityItems(),
-        -196,
+        -160,
         ns.L.OPT_MIN_QUALITY_DESC
     )
 
-    CreateSection(page, ns.L.SECTION_ITEM_DETAILS or "Information shown with items", -258)
-    local quantity = CreateCheckButton(page, ns.L.OPT_SHOW_QUANTITY, "showQuantity", -284, ns.L.OPT_SHOW_QUANTITY_DESC)
-    local vendor = CreateCheckButton(page, ns.L.OPT_SHOW_VENDOR, "showVendorValue", -334, ns.L.OPT_SHOW_VENDOR_DESC)
-    local owned = CreateCheckButton(page, ns.L.OPT_SHOW_OWNED_COUNT, "showOwnedCount", -384, ns.L.OPT_SHOW_OWNED_COUNT_DESC)
+    CreateSection(page, ns.L.SECTION_ITEM_DETAILS, -210)
+    local quantity = CreateCheckButton(page, ns.L.OPT_SHOW_QUANTITY, "showQuantity", -236, ns.L.OPT_SHOW_QUANTITY_DESC)
+    local owned = CreateCheckButton(page, ns.L.OPT_SHOW_OWNED_COUNT, "showOwnedCount", -272, ns.L.OPT_SHOW_OWNED_COUNT_DESC)
 
-    CreateCheckButton(page, ns.L.OPT_SHOW_LOGIN_MESSAGE, "showLoginMessage", -434, ns.L.OPT_SHOW_LOGIN_MESSAGE_DESC)
+    CreateSection(page, ns.L.SECTION_ITEM_PRICES, -318)
+    local vendor = CreateCheckButton(page, ns.L.OPT_SHOW_VENDOR, "showVendorValue", -344, ns.L.OPT_SHOW_VENDOR_DESC, 0)
+    local auction = CreateCheckButton(page, ns.L.OPT_SHOW_AUCTION, "showAuctionValue", -344, ns.L.OPT_SHOW_AUCTION_DESC, 1)
+    page.auctionQualityWidgets = {}
+    for quality = 0, #ns.AuctionPriceQualitySettings do
+        local widget = CreateCheckButton(
+            page,
+            ns.L.AUCTION_PRICE_QUALITIES[quality],
+            ns.AuctionPriceQualitySettings[quality],
+            -380 - math.floor(quality / 3) * 32,
+            ns.L.OPT_AUCTION_QUALITY_DESC,
+            quality % 3
+        )
+        table.insert(page.auctionQualityWidgets, widget)
+    end
 
-    page.itemWidgets = { minimumQuality, quantity, vendor, owned }
+    local auctionHint = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    auctionHint:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -449)
+    auctionHint:SetPoint("TOPRIGHT", page, "TOPRIGHT", -24, -449)
+    auctionHint:SetJustifyH("LEFT")
+    auctionHint:SetTextColor(0.72, 0.72, 0.72)
+    page.auctionHint = auctionHint
+
+    CreateCheckButton(page, ns.L.OPT_SHOW_LOGIN_MESSAGE, "showLoginMessage", -482, ns.L.OPT_SHOW_LOGIN_MESSAGE_DESC)
+
+    page.itemWidgets = { minimumQuality, quantity, owned, vendor, auction }
 end
 
 local function FormatPercent(value)
@@ -423,6 +448,12 @@ local function RefreshDependencies()
     for _, widget in ipairs(generalPage.itemWidgets or {}) do
         widget:SetSettingEnabled(itemsEnabled)
     end
+    local auctionEnabled = itemsEnabled and ns.Database.Get("showAuctionValue")
+    for _, widget in ipairs(generalPage.auctionQualityWidgets) do
+        widget:SetSettingEnabled(auctionEnabled)
+    end
+    generalPage.auctionHint:SetText(ns.ApiCompat.HasAuctionatorPriceAPI()
+        and ns.L.OPT_AUCTION_SCAN_HINT or ns.L.OPT_AUCTION_UNAVAILABLE)
 
     local backgroundEnabled = enabled and ns.Database.Get("showBackground") and true or false
     for _, widget in ipairs(appearancePage.backgroundWidgets or {}) do

@@ -151,6 +151,11 @@ local function RunMigrations(db)
         version = 7
     end
 
+    if version < 8 then
+        -- MergeDefaults adds optional AH prices without changing the saved vendor toggle.
+        version = 8
+    end
+
     db.version = version
 end
 
