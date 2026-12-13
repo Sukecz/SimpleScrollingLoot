@@ -73,14 +73,17 @@ assert(GetValue({ kind = "money", copper = 600 }) == nil, "pricing does not affe
 ns.Database.Set("showVendorValue", false)
 
 local links = {
+    [4234] = "|cffffffff|Hitem:4234:::::::::|h[Heavy Leather]|h|r",
     [10978] = "|cff0070dd|Hitem:10978:::::::::|h[Small Glimmering Shard]|h|r",
     [6661] = "|cff1eff00|Hitem:6661:::::::::|h[Recipe: Savory Deviate Delight]|h|r",
-    [14047] = "|cffffffff|Hitem:14047:::::::::|h[Runecloth]|h|r",
+    [20725] = "|cffa335ee|Hitem:20725:::::::::|h[Nexus Crystal]|h|r",
 }
-local qualities = { [10978] = 3, [6661] = 2, [14047] = 1 }
-local prices = { [10978] = 320, [6661] = 10400, [14047] = 500 }
+local qualities = { [4234] = 1, [6661] = 2, [10978] = 3, [20725] = 4 }
+local prices = { [4234] = 689, [10978] = 320, [6661] = 10400 }
+local greenItemCached = false
 ns.ApiCompat.GetItemInfo = function(id)
     assert(type(id) == "number" and links[id], "preview must resolve an actual item ID")
+    if id == 6661 and not greenItemCached then return nil end
     local link = links[id]
     return link:match("|h%[(.-)%]|h"), link, qualities[id], nil, nil, nil, nil, nil, nil, "icon", 50, nil, nil, 0
 end
@@ -90,35 +93,107 @@ Auctionator = { API = { v1 = {
         assert(link == links[id], "preview must price the link obtained from the game")
         return prices[id]
     end,
-    GetAuctionPriceByItemID = function(_, id)
-        return prices[id]
+    GetAuctionPriceByItemID = function()
+        error("price lookups must not select which items appear in the preview")
     end,
 } } }
 
-local emitted = {}
-ns.NotificationManager.AddNotification = function(record)
-    emitted[#emitted + 1] = record
+local function Noop() end
+local function NewFrame()
+    return {
+        SetSize = Noop, SetPoint = Noop, SetMovable = Noop, EnableMouse = Noop,
+        SetClampedToScreen = Noop, RegisterForDrag = Noop, SetScript = Noop,
+        SetAllPoints = Noop, SetColorTexture = Noop, SetText = Noop,
+        Hide = Noop, Show = Noop, GetFrameLevel = function() return 0 end,
+    }
 end
+function CreateFrame()
+    local frame = NewFrame()
+    frame.CreateTexture = NewFrame
+    frame.CreateFontString = NewFrame
+    return frame
+end
+function GetTime() return 10 end
+ns.Debug = { Log = Noop }
+local rows = {}
+ns.NotificationRow = {
+    Create = function()
+        local row = {
+            GetHeight = function() return 24 end,
+            GetScale = function() return 1 end,
+            SetScale = Noop, SetPoint = Noop, ClearAllPoints = Noop, SetAlpha = Noop, Show = Noop,
+            Reset = function(self) self.record = nil end,
+            SetFrameLevel = function(self, level) self.level = level end,
+            SetRecord = function(self, record, _, value, format)
+                self.record, self.value, self.format = record, value, format
+            end,
+        }
+        rows[#rows + 1] = row
+        return row
+    end,
+}
+
+local function GetPreviewRows()
+    local visible = {}
+    for _, row in ipairs(rows) do
+        if row.record and row.record.isPreview then visible[#visible + 1] = row end
+    end
+    table.sort(visible, function(a, b) return a.level > b.level end)
+    return visible
+end
+
+local function CheckFixedPreview()
+    local preview = GetPreviewRows()
+    local expected = { 4234, 6661, 10978, 20725 }
+    assert(#preview == #expected, "show all four item previews once")
+    for index, itemID in ipairs(expected) do
+        assert(preview[index].record.itemID == itemID, "keep the four items in a fixed order")
+    end
+    return preview
+end
+
+ns.NotificationManager.Initialize()
 ns.Database.Set("auctionPriceCommon", false)
+ns.Database.Set("minQuality", 5)
 ns.Database.Set("maxVisible", 1)
 ns.NotificationManager.ShowTestNotifications()
-assert(#emitted == 1 and emitted[1].itemID == 6661, "prefer a priced item of an enabled quality")
-local previewValue, previewFormat = GetValue(emitted[1])
-assert(previewValue == 10400 and previewFormat == ns.L.AUCTION_PRICE_FORMAT, "preview uses the actual AH price")
+assert(#GetPreviewRows() == 0, "wait for uncached items to keep the preview order stable")
+greenItemCached = true
+ns.ItemResolver.OnItemInfoReceived(6661, true)
+local preview = CheckFixedPreview()
+assert(preview[1].value == nil, "unchecked common quality stays visible without an AH price")
+assert(preview[2].value == 10400 and preview[2].format == ns.L.AUCTION_PRICE_FORMAT)
+assert(preview[3].value == 640 and preview[3].format == ns.L.AUCTION_PRICE_FORMAT)
+assert(preview[4].value == nil, "an item with no stored price stays visible")
 
 ns.Database.Set("auctionPriceUncommon", false)
-emitted = {}
+ns.Database.Set("auctionPriceCommon", true)
+preview = CheckFixedPreview()
+assert(preview[1].value == 1378 and preview[2].value == nil, "quality controls update prices in place")
 ns.NotificationManager.ShowTestNotifications()
-assert(#emitted == 1 and emitted[1].itemID == 10978, "respect selection and show only a priced rare item")
-previewValue, previewFormat = GetValue(emitted[1])
-assert(previewValue == 640 and previewFormat == ns.L.AUCTION_PRICE_FORMAT, "preview multiplies the AH price by quantity")
+CheckFixedPreview()
 
 Auctionator = nil
-emitted = {}
 ns.NotificationManager.ShowTestNotifications()
-assert(#emitted == 1 and emitted[1].itemID == 14047, "preview remains available without Auctionator")
-assert(GetValue(emitted[1]) == nil, "without either price source the preview has no price")
+preview = CheckFixedPreview()
+assert(preview[1].value == nil and preview[3].value == nil, "keep all four items without Auctionator")
 ns.Database.Set("showVendorValue", true)
-assert(GetValue(emitted[1]) == 250, "preview uses the real vendor price times quantity as fallback")
+ns.Database.Set("showAuctionValue", false)
+ns.NotificationManager.ShowTestNotifications()
+preview = CheckFixedPreview()
+assert(preview[1].value == 100 and preview[2].value == 50, "preview falls back to actual vendor value")
+
+ns.NotificationManager.AddNotification(Item(1, true))
+ns.NotificationManager.AddNotification(Item(5, false))
+ns.NotificationManager.AddNotification(Item(5, false))
+local liveCount = 0
+for _, row in ipairs(rows) do
+    if row.record and not row.record.isPreview then
+        assert(row.record.quality == 5, "real loot still respects the minimum quality")
+        liveCount = liveCount + 1
+    end
+end
+assert(liveCount == 1, "real loot still respects the row limit")
+CheckFixedPreview()
 
 print("Auctionator price tests passed")

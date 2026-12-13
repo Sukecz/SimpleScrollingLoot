@@ -13,8 +13,8 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 ### Fixed
 
-- Preview prioritizes items with a stored Auctionator price for selected
-  qualities and uses the same pricing as actual loot.
+- Item preview uses a fixed set of four tradable items from Common through Epic.
+  Price settings affect the displayed amounts.
 
 ## [0.9.0] - 2026-12-04
 

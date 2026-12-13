@@ -139,8 +139,10 @@ by the looted amount. With no suitable listing in a recent scan, an item's saved
 price can be older. Bind-on-pickup and quest-bound items use the vendor fallback.
 Simple Scrolling Loot reads the existing database while you loot and uses fresh
 scan data for subsequent notifications as Auctionator updates it.
-**Preview Notifications** prefers real items with stored Auctionator prices in
-the selected qualities and uses the same tooltip links and pricing as loot.
+With item notifications enabled, **Preview Notifications** displays four
+fixed items from Common through Epic. Their prices follow the same settings
+and Auctionator data as looted items. The minimum quality and maximum row
+settings apply to live loot.
 
 ## Support
 

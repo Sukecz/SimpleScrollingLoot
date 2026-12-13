@@ -19,11 +19,11 @@ The existing interface metadata and historical verification below are unchanged.
   prices** reports **OK** in `/ssloot debug api`.
 - Enable **Show Auctionator AH value** and **Common (white)** in **General >
   Item prices**. Disable vendor prices and run **Preview Notifications**.
-  Compare a price labeled **AH** to the Auctionator tooltip price per unit
-  multiplied by the preview quantity. Select only **Uncommon (green)** and
-  repeat with a saved price for **Recipe: Savory Deviate Delight** or
-  **Recipe: Elixir of Giant Growth**. With both price sources unavailable,
-  the preview leaves the price blank.
+  Compare the **AH** amount for Heavy Leather to the Auctionator tooltip
+  price per unit multiplied by the preview quantity. Select only
+  **Uncommon (green)**. Verify the same four items appear in the same order and the
+  recipe gets the AH price when available. Run with both price sources off to
+  verify the same items appear with blank prices.
   Check real loot with a common stack and a tradable green drop.
 - Turn off **Common (white)** with vendor prices enabled. Common loot should
   show the vendor price. Check a bind-on-pickup drop and an item with no known

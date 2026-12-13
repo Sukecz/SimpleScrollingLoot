@@ -11,17 +11,10 @@ local animDriverFrame = nil
 local previewGeneration = 0
 local LAYOUT_TRANSITION_DURATION = 0.12
 local PREVIEW_ITEMS = {
-    { itemID = 14047, quality = 1, quantity = 5 }, -- Runecloth
-    { itemID = 4234, quality = 1, quantity = 2 }, -- Heavy Leather
-    { itemID = 20725, quality = 4, quantity = 1 }, -- Nexus Crystal
-    { itemID = 6661, quality = 2, quantity = 1 }, -- Recipe: Savory Deviate Delight
-    { itemID = 6663, quality = 2, quantity = 1 }, -- Recipe: Elixir of Giant Growth
-    { itemID = 10978, quality = 3, quantity = 2 }, -- Small Glimmering Shard
-    { itemID = 14344, quality = 3, quantity = 2 }, -- Large Brilliant Shard
-    { itemID = 14551, quality = 4, quantity = 1 }, -- Edgemaster's Handguards
-    { itemID = 2589, quality = 1, quantity = 5 }, -- Linen Cloth
-    { itemID = 7073, quality = 0, quantity = 2 }, -- Broken Fang
-    { itemID = 19019, quality = 5, quantity = 1 }, -- Thunderfury
+    { itemID = 4234, quantity = 2 }, -- Heavy Leather
+    { itemID = 6661, quantity = 1 }, -- Recipe: Savory Deviate Delight
+    { itemID = 10978, quantity = 2 }, -- Small Glimmering Shard
+    { itemID = 20725, quantity = 1 }, -- Nexus Crystal
 }
 
 function NotificationManager.CalculateTravelY(baseOffset, progress, travelDistance, direction)
@@ -183,10 +176,20 @@ local function ApplySavedAnchor()
 end
 
 local function TrimVisibleRows()
-    local maxVisible = ns.Database.Get("maxVisible") or 6
-    while #activeRows > maxVisible do
-        local oldest = table.remove(activeRows)
-        RecycleRow(oldest.row)
+    local maxVisible = math.floor(ns.Database.Get("maxVisible") or 6)
+    if #activeRows <= maxVisible then return end
+
+    local liveCount, index = 0, 1
+    while index <= #activeRows do
+        local entry = activeRows[index]
+        if entry.row.record.isPreview then
+            index = index + 1
+        elseif liveCount < maxVisible then
+            liveCount = liveCount + 1
+            index = index + 1
+        else
+            RecycleRow(table.remove(activeRows, index).row)
+        end
     end
 end
 
@@ -263,7 +266,7 @@ function NotificationManager.AddNotification(record)
     if record.kind == "item" then
         if not ns.Database.Get("showItems") then return end
         local minQuality = ns.Database.Get("minQuality") or 0
-        if (record.quality or 1) < minQuality then
+        if not record.isPreview and (record.quality or 1) < minQuality then
             ns.Debug.Log("Item %s filtered out by minQuality (%d < %d)", tostring(record.name), record.quality or 1, minQuality)
             return
         end
@@ -423,6 +426,7 @@ function NotificationManager.OnUpdate(elapsed)
 end
 
 function NotificationManager.Clear()
+    previewGeneration = previewGeneration + 1
     for _, entry in ipairs(activeRows) do
         RecycleRow(entry.row)
     end
@@ -468,44 +472,47 @@ function NotificationManager.IsAnchorUnlocked()
     return anchorUnlocked
 end
 
-local function SelectPreviewItems(limit)
-    local preferredItems, otherItems = {}, {}
-    local minQuality = ns.Database.Get("minQuality") or 0
-    local useAuctionPrices = ns.Database.Get("showAuctionValue") and ns.ApiCompat.HasAuctionatorPriceAPI()
-    for _, item in ipairs(PREVIEW_ITEMS) do
-        if item.quality >= minQuality then
-            -- The ID lookup only selects candidates. The row prices the resolved link like real loot.
-            local qualitySetting = ns.AuctionPriceQualitySettings[item.quality]
-            local hasAuctionPrice = useAuctionPrices and ns.Database.Get(qualitySetting)
-                and ns.ApiCompat.GetAuctionUnitPrice(nil, item.itemID)
-            local candidates = hasAuctionPrice and preferredItems or otherItems
-            candidates[#candidates + 1] = item
-            if #preferredItems == limit then break end
+local function ClearPreviewRows()
+    local removed = false
+    for index = #activeRows, 1, -1 do
+        if activeRows[index].row.record.isPreview then
+            RecycleRow(table.remove(activeRows, index).row)
+            removed = true
         end
     end
-    for index = 1, math.min(limit - #preferredItems, #otherItems) do
-        preferredItems[#preferredItems + 1] = otherItems[index]
+    if removed then
+        NotificationManager.UpdateLayout()
     end
-    return preferredItems
 end
 
 function NotificationManager.ShowTestNotifications()
     if not ns.Database.Get("enabled") then return end
+    previewGeneration = previewGeneration + 1
+    local generation = previewGeneration
+    ClearPreviewRows()
     if ns.Database.Get("showMoney") then
         NotificationManager.AddNotification({
-            kind = "money", copper = 2580,
+            kind = "money", copper = 2580, isPreview = true,
             formattedText = ns.ApiCompat.FormatMoney(2580), coinIconsText = ns.ApiCompat.GetCoinIconsText(2580),
         })
     end
     if not ns.Database.Get("showItems") then return end
 
-    previewGeneration = previewGeneration + 1
-    local generation = previewGeneration
-    local limit = math.min(3, math.floor(ns.Database.Get("maxVisible") or 3))
-    for _, item in ipairs(SelectPreviewItems(limit)) do
-        ns.ItemResolver.Resolve({ kind = "item", itemID = item.itemID, quantity = item.quantity }, function(record)
-            if record.resolved and generation == previewGeneration then
-                NotificationManager.AddNotification(record)
+    local resolved = {}
+    local pending = #PREVIEW_ITEMS
+    for index, item in ipairs(PREVIEW_ITEMS) do
+        local preview = { kind = "item", itemID = item.itemID, quantity = item.quantity, isPreview = true }
+        ns.ItemResolver.Resolve(preview, function(record)
+            if generation ~= previewGeneration then return end
+            resolved[index] = record
+            pending = pending - 1
+            if pending == 0 then
+                -- Rows are inserted at the anchor, so add them in reverse display order.
+                for position = #PREVIEW_ITEMS, 1, -1 do
+                    if resolved[position].resolved then
+                        NotificationManager.AddNotification(resolved[position])
+                    end
+                end
             end
         end)
     end
