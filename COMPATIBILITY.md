@@ -1,7 +1,14 @@
 # Compatibility
 
-Simple Scrolling Loot 0.9.0 uses one Lua implementation with client-specific TOC
+Simple Scrolling Loot 0.10.0 uses one Lua implementation with client-specific TOC
 metadata.
+
+Version 0.10.0 adds a price source per item quality and a fixed item preview.
+Lua 5.1 checks cover clean settings, legacy migration, Auctionator availability,
+vendor fallback, stack prices, and preview ordering. The installed deployment
+targets were Classic Era `1.15.9.70576` and WoW Forever `1.60.1.71346`, both
+later than the July 2026 UI updates. A full live pass for the final pricing
+controls, Hardcore, TBC Anniversary, and non-English locales remains pending.
 
 Version 0.9.0 adds configurable text effects. Offline rendering, migration,
 fallback, and TOC checks passed. The feature was deployed to Classic Era

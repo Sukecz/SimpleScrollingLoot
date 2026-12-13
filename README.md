@@ -18,7 +18,7 @@ Text.
 
 ![Simple Scrolling Loot item notifications in game](assets/screenshot.png)
 
-> Current release: 0.9.0.
+> Current release: 0.10.0.
 
 ## Client coverage
 

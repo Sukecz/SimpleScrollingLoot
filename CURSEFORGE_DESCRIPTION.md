@@ -8,8 +8,9 @@ center of the screen without relying on Blizzard Scrolling Combat Text.
 
 - Shows only loot received by your character; party and raid member loot is
   never displayed.
-- Displays item icon, rarity-coloured item name, stack quantity, and optional
-  total vendor value.
+- Displays item icons, rarity-coloured item names, and stack quantities.
+- Lets each item quality show a total vendor price, a saved Auctionator AH
+  price, an AH price with vendor fallback, or a blank price field.
 - Optionally shows separate non-zero quantities of the same item in bags and
   bank.
 - Shows positive money gains with gold, silver, and copper formatting.
@@ -20,7 +21,7 @@ center of the screen without relying on Blizzard Scrolling Combat Text.
 - Includes an optional Blizzard-styled rounded-corner frame with configurable
   opacity.
 - Offers upward, downward, and static-fade notification modes.
-- Includes simple guided positioning and preview notifications.
+- Includes guided positioning and a four-item preview for comparing price settings.
 - Never hooks, hides, or otherwise changes the Blizzard loot window.
 - Requires no external libraries and does not depend on Blizzard Scrolling Combat
   Text.

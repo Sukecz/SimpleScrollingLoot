@@ -4,6 +4,8 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-13
+
 ### Added
 
 - **Item Prices** lets each quality independently show no price, vendor price,
@@ -14,6 +16,16 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 - Item preview uses a fixed set of four tradable items from Common through Epic.
   Price settings affect the displayed amounts.
+
+### Testing
+
+- Lua 5.1 tests cover independent price sources, migration of older settings,
+  stack pricing, missing Auctionator data, and preview order. All three TOCs
+  passed validation.
+- The pricing changes were deployed to Classic Era `1.15.9.70576`
+  (Interface `11509`) and WoW Forever `1.60.1.71346` (Interface `16001`).
+  TBC Anniversary `2.5.6` targets Interface `20506`. Full in-game testing of
+  the final pricing controls, loot scenarios, and additional locales is pending.
 
 ## [0.9.0] - 2026-12-04
 
