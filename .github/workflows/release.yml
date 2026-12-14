@@ -114,6 +114,10 @@ jobs:
             exit 1
           fi
           echo "CurseForge accepted the $RELEASE_TYPE file for Classic Era, TBC, and WoW Forever."
+          FILE_ID=$(jq -r '.id | select(type == "number" and . > 0)' /tmp/curseforge-response.json 2>/dev/null || true)
+          if [ -n "$FILE_ID" ]; then
+            echo "CurseForge file ID: $FILE_ID"
+          fi
 
       - name: Create GitHub release
         env:
