@@ -139,8 +139,10 @@ Prices are off for all qualities on a fresh install. Existing vendor and AH
 preferences are carried over to the corresponding rows. Select **All qualities**
 in **General > Minimum item quality** to include gray loot.
 
-For AH prices, enable [Auctionator](https://www.curseforge.com/wow/addons/auctionator)
-and complete a **Full Scan** on your realm. Existing scan data works immediately.
+For AH prices, enable [Auctionator](https://www.curseforge.com/wow/addons/auctionator).
+Existing saved prices work immediately. Individual item searches in Auctionator
+can save prices. To refresh prices for many items at once, open **Auction House
+> Auctionator > Full Scan**. A full scan is optional.
 
 An **AH** value is Auctionator's last recorded lowest buyout per unit multiplied
 by the looted amount. With no suitable listing in a recent scan, an item's saved

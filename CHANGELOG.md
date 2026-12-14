@@ -4,13 +4,15 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 ## [Unreleased]
 
-## [0.10.0] - 2026-12-13
+## [0.10.0] - 2026-12-14
 
 ### Added
 
 - **Item Prices** lets each quality independently show no price, vendor price,
   Auctionator AH price, or AH price with vendor fallback. The update carries
   over existing price preferences. AH prices show the estimate for the looted stack.
+- The **Item Prices** tab explains how Auctionator supplies prices and where to
+  run an optional Full Scan.
 
 ### Fixed
 

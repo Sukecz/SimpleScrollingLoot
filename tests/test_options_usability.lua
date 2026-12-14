@@ -15,6 +15,10 @@ assert(options:find('value = "VENDOR", label = ns.L.ITEM_PRICE_VENDOR', 1, true)
     "each quality must allow vendor-only pricing")
 assert(options:find('value = "AUCTION_VENDOR", label = ns.L.ITEM_PRICE_AUCTION_VENDOR', 1, true),
     "each quality must offer explicit vendor fallback")
+assert(options:find('auctionHelp:SetText(ns.L.OPT_AUCTION_SETUP_HELP)', 1, true),
+    "show setup help regardless of Auctionator availability")
+assert(locale:find('A Full Scan is optional', 1, true) and locale:find('Auction House > Auctionator > Full Scan', 1, true),
+    "setup help must explain whether and where to run a full scan")
 assert(options:find('TAB_APPEARANCE', 1, true), "options must include an appearance page")
 assert(options:find('TAB_MOVEMENT', 1, true), "options must include a movement and position page")
 assert(options:find('TAB_ADVANCED', 1, true), "options must keep technical controls separate")

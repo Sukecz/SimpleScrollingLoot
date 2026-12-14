@@ -287,7 +287,7 @@ end
 local function BuildItemPricesPage(frame)
     local page = CreatePage(frame)
     pages.itemPrices = page
-    page:SetHeight(418)
+    page:SetHeight(444)
 
     CreateSection(page, ns.L.SECTION_ITEM_PRICES, -16)
     local modes = {
@@ -309,12 +309,19 @@ local function BuildItemPricesPage(frame)
         table.insert(page.itemWidgets, widget)
     end
 
-    local auctionHint = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    auctionHint:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -359)
-    auctionHint:SetPoint("TOPRIGHT", page, "TOPRIGHT", -24, -359)
-    auctionHint:SetJustifyH("LEFT")
-    auctionHint:SetTextColor(0.72, 0.72, 0.72)
-    page.auctionHint = auctionHint
+    local auctionHelp = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    auctionHelp:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -359)
+    auctionHelp:SetPoint("TOPRIGHT", page, "TOPRIGHT", -24, -359)
+    auctionHelp:SetJustifyH("LEFT")
+    auctionHelp:SetTextColor(0.82, 0.82, 0.82)
+    auctionHelp:SetText(ns.L.OPT_AUCTION_SETUP_HELP)
+
+    local auctionStatus = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    auctionStatus:SetPoint("TOPLEFT", auctionHelp, "BOTTOMLEFT", 0, -9)
+    auctionStatus:SetPoint("TOPRIGHT", auctionHelp, "BOTTOMRIGHT", 0, -9)
+    auctionStatus:SetJustifyH("LEFT")
+    auctionStatus:SetTextColor(1.0, 0.82, 0.0)
+    page.auctionStatus = auctionStatus
 end
 
 local function FormatPercent(value)
@@ -459,8 +466,7 @@ local function RefreshDependencies()
     for _, widget in ipairs(itemPricesPage.itemWidgets) do
         widget:SetSettingEnabled(itemsEnabled)
     end
-    itemPricesPage.auctionHint:SetText(ns.ApiCompat.HasAuctionatorPriceAPI()
-        and ns.L.OPT_AUCTION_SCAN_HINT or ns.L.OPT_AUCTION_UNAVAILABLE)
+    itemPricesPage.auctionStatus:SetText(ns.ApiCompat.HasAuctionatorPriceAPI() and "" or ns.L.OPT_AUCTION_UNAVAILABLE)
 
     local backgroundEnabled = enabled and ns.Database.Get("showBackground") and true or false
     for _, widget in ipairs(appearancePage.backgroundWidgets or {}) do

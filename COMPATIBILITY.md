@@ -22,8 +22,9 @@ The existing interface metadata and historical verification below are unchanged.
 
 ## Manual check for Auctionator prices
 
-- With Auctionator enabled and a completed Full Scan, confirm **Auctionator
-  prices** reports **OK** in `/ssloot debug api`.
+- Enable Auctionator and check that **Auctionator prices** reports **OK** in
+  `/ssloot debug api`. Populate the price for a test item through an Auctionator
+  search or a Full Scan.
 - Open **Item Prices**. Set **Common (white)** to **Vendor price** and
   **Uncommon (green)** to **Auctionator AH price**. Run **Preview Notifications**
   and verify the merchant price for Heavy Leather and the **AH** price for the
