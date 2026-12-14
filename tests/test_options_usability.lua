@@ -19,6 +19,9 @@ assert(options:find('auctionHelp:SetText(ns.L.OPT_AUCTION_SETUP_HELP)', 1, true)
     "show setup help regardless of Auctionator availability")
 assert(locale:find('A Full Scan is optional', 1, true) and locale:find('Auction House > Auctionator > Full Scan', 1, true),
     "setup help must explain whether and where to run a full scan")
+assert(locale:find('If available, enable', 1, true) and locale:find('Run autoscan when Auction House is opened', 1, true)
+    and locale:find('Auctionator > Open Addon Options > Basic Options', 1, true),
+    "show the optional Autoscan setting and its location")
 assert(options:find('TAB_APPEARANCE', 1, true), "options must include an appearance page")
 assert(options:find('TAB_MOVEMENT', 1, true), "options must include a movement and position page")
 assert(options:find('TAB_ADVANCED', 1, true), "options must keep technical controls separate")

@@ -4,6 +4,13 @@ All notable changes to Simple Scrolling Loot will be documented in this file.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-14
+
+- **Item Prices** explains where to enable Auctionator's Autoscan when available
+  and how to start a manual Full Scan.
+- Lua 5.1 and package checks passed for the existing Era, TBC Anniversary,
+  and Forever TOCs. In-game verification of the help text remains pending.
+
 ## [0.10.0] - 2026-12-14
 
 ### Added

@@ -18,7 +18,7 @@ Text.
 
 ![Simple Scrolling Loot item notifications in game](assets/screenshot.png)
 
-> Current release: 0.10.0.
+> Current release: 0.10.1.
 
 ## Client coverage
 
@@ -140,9 +140,11 @@ preferences are carried over to the corresponding rows. Select **All qualities**
 in **General > Minimum item quality** to include gray loot.
 
 For AH prices, enable [Auctionator](https://www.curseforge.com/wow/addons/auctionator).
-Existing saved prices work immediately. Individual item searches in Auctionator
-can save prices. To refresh prices for many items at once, open **Auction House
-> Auctionator > Full Scan**. A full scan is optional.
+Existing saved prices work immediately, and item searches can save new prices.
+If your Auctionator client offers Autoscan, open **Auction House > Auctionator
+> Open Addon Options > Basic Options** and enable **Run autoscan when Auction
+House is opened**. For a manual refresh, use **Auction House > Auctionator >
+Full Scan**. A full scan is optional.
 
 An **AH** value is Auctionator's last recorded lowest buyout per unit multiplied
 by the looted amount. With no suitable listing in a recent scan, an item's saved

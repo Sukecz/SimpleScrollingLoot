@@ -1,7 +1,12 @@
 # Compatibility
 
-Simple Scrolling Loot 0.10.0 uses one Lua implementation with client-specific TOC
+Simple Scrolling Loot 0.10.1 uses one Lua implementation with client-specific TOC
 metadata.
+
+Version 0.10.1 updates the Auctionator setup text. The existing TOCs target
+Classic Era `1.15.9`, TBC Anniversary `2.5.6`, and WoW Forever `1.60.1`.
+Lua 5.1 and clean package checks passed. In-game verification of the updated
+help layout remains pending.
 
 Version 0.10.0 adds a price source per item quality and a fixed item preview.
 Lua 5.1 checks cover clean settings, legacy migration, Auctionator availability,

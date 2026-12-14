@@ -287,7 +287,7 @@ end
 local function BuildItemPricesPage(frame)
     local page = CreatePage(frame)
     pages.itemPrices = page
-    page:SetHeight(444)
+    page:SetHeight(460)
 
     CreateSection(page, ns.L.SECTION_ITEM_PRICES, -16)
     local modes = {

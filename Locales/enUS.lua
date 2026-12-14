@@ -74,7 +74,10 @@ ns.L = {
     ITEM_PRICE_AUCTION = "Auctionator AH price",
     ITEM_PRICE_AUCTION_VENDOR = "AH with vendor fallback",
     ITEM_PRICE_MODE_DESC = "Choose the price source for this quality. AH with vendor fallback uses the merchant sell price when an Auctionator price is unavailable.",
-    OPT_AUCTION_SETUP_HELP = "AH prices require Auctionator and a saved price for the item.\nA Full Scan is optional. Auctionator can also save prices when you search for items.\nTo refresh many prices at once, open Auction House > Auctionator > Full Scan.",
+    OPT_AUCTION_SETUP_HELP = "AH prices require Auctionator and a saved price. Item searches can save prices.\n"
+        .. "If available, enable \"Run autoscan when Auction House is opened\" in\n"
+        .. "Auctionator > Open Addon Options > Basic Options.\n"
+        .. "A Full Scan is optional. To scan manually, open Auction House > Auctionator > Full Scan.",
     OPT_AUCTION_UNAVAILABLE = "Auctionator prices are unavailable. Enable or update Auctionator.",
     AUCTION_PRICE_FORMAT = "AH %s",
     ITEM_PRICE_QUALITIES = {
